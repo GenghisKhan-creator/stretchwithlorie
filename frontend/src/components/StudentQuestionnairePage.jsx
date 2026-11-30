@@ -14,7 +14,9 @@ import {
   Sparkles,
   MapPin,
   CreditCard,
-  ShieldCheck
+  ShieldCheck,
+  Eye,
+  EyeOff
 } from 'lucide-react';
 import { PaystackIcon } from './RegistrationForm';
 
@@ -98,13 +100,20 @@ function formatExactDateTime(dateInput) {
   }
 }
 
-export default function StudentQuestionnairePage({ registration, onBack, onToggleCheckIn }) {
+export default function StudentQuestionnairePage({ registration, onBack, onToggleCheckIn, onToggleRead }) {
   const [copied, setCopied] = useState(false);
 
   // Scroll to top on mount
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
+
+  // Automatically mark request as read / opened when viewing student questionnaire
+  useEffect(() => {
+    if (registration && !registration.isRead && !registration.checkedIn) {
+      onToggleRead?.(registration.id, true);
+    }
+  }, [registration?.id]);
 
   if (!registration) {
     return (
@@ -264,31 +273,69 @@ export default function StudentQuestionnairePage({ registration, onBack, onToggl
             </div>
           </div>
 
-          {/* Quick Mat Status Indicator */}
-          <div className="flex items-center gap-3 self-start md:self-center">
-            <div className="text-left md:text-right">
+          {/* Quick Request & Mat Status Indicators */}
+          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 self-start md:self-center">
+            {/* Request Review Status */}
+            <div className="text-left sm:text-right border-b sm:border-b-0 sm:border-r border-[#E6E1D8] pb-3 sm:pb-0 sm:pr-4">
               <span className="text-[10px] font-bold uppercase tracking-wider text-[#5C6260] block">
-                Mat Attendance
+                Request Review
               </span>
-              <span className={`inline-flex items-center gap-1.5 text-xs font-bold ${
-                registration.checkedIn ? 'text-emerald-700' : 'text-stone-500'
-              }`}>
-                <CheckCircle2 className="h-4 w-4" />
-                <span>{registration.checkedIn ? 'Checked In (Present on Mat)' : 'Pending Check-In'}</span>
-              </span>
+              <div className="flex items-center gap-1.5 mt-0.5">
+                {registration.checkedIn ? (
+                  <span className="inline-flex items-center gap-1 text-xs font-bold text-[#5A6952]">
+                    <CheckCircle2 className="h-3.5 w-3.5 text-[#5A6952]" />
+                    <span>Processed &amp; Checked In</span>
+                  </span>
+                ) : registration.isRead ? (
+                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#4B5563]">
+                    <Eye className="h-3.5 w-3.5 text-[#6B7280]" />
+                    <span>Opened &amp; Reviewed</span>
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1D4ED8]">
+                    <span className="h-2 w-2 rounded-full bg-blue-600 animate-pulse"></span>
+                    <span>Unread Request</span>
+                  </span>
+                )}
+                {!registration.checkedIn && onToggleRead && (
+                  <button
+                    type="button"
+                    onClick={() => onToggleRead(registration.id, !registration.isRead)}
+                    className="text-[11px] font-medium text-[#7A8B71] hover:underline ml-1 cursor-pointer"
+                    title={registration.isRead ? "Mark request as unread" : "Mark request as opened"}
+                  >
+                    ({registration.isRead ? 'Mark unread' : 'Mark opened'})
+                  </button>
+                )}
+              </div>
             </div>
 
-            <button
-              type="button"
-              onClick={() => onToggleCheckIn?.(registration.id)}
-              className={`rounded-2xl px-5 py-3 text-xs font-bold transition-all shadow-md cursor-pointer ${
-                registration.checkedIn
-                  ? 'bg-[#5A6952] text-white hover:bg-[#4E5C47]'
-                  : 'bg-[#E5ECE2] text-[#5A6952] hover:bg-[#DCE4D9]'
-              }`}
-            >
-              {registration.checkedIn ? 'Mark as Not Present' : 'Check In Student'}
-            </button>
+            {/* Mat Attendance */}
+            <div className="flex items-center gap-3">
+              <div className="text-left sm:text-right">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#5C6260] block">
+                  Mat Attendance
+                </span>
+                <span className={`inline-flex items-center gap-1.5 text-xs font-bold ${
+                  registration.checkedIn ? 'text-emerald-700' : 'text-stone-500'
+                }`}>
+                  <CheckCircle2 className="h-4 w-4" />
+                  <span>{registration.checkedIn ? 'Checked In (Present)' : 'Pending Check-In'}</span>
+                </span>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => onToggleCheckIn?.(registration.id)}
+                className={`rounded-2xl px-5 py-3 text-xs font-bold transition-all shadow-md cursor-pointer ${
+                  registration.checkedIn
+                    ? 'bg-[#5A6952] text-white hover:bg-[#4E5C47]'
+                    : 'bg-[#E5ECE2] text-[#5A6952] hover:bg-[#DCE4D9]'
+                }`}
+              >
+                {registration.checkedIn ? 'Mark as Not Present' : 'Check In Student'}
+              </button>
+            </div>
           </div>
 
         </div>

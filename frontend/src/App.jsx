@@ -1170,6 +1170,14 @@ export default function App() {
       }
     });
 
+    const unsubRead = studioSocket.subscribe('REGISTRATION_READ_UPDATED', (data) => {
+      if (data?.registration) {
+        setRegistrations((prev) =>
+          prev.map((r) => (r.id === data.registration.id ? { ...r, ...data.registration } : r))
+        );
+      }
+    });
+
     const unsubClassCreated = studioSocket.subscribe('CLASS_CREATED', (newClass) => {
       setClasses((prev) => [newClass, ...prev.filter((c) => c.id !== newClass.id)]);
       showToast('info', `🗓️ New session "${newClass.title}" published!`);
@@ -1206,6 +1214,7 @@ export default function App() {
     return () => {
       unsubReg();
       unsubCheckin();
+      unsubRead();
       unsubClassCreated();
       unsubClassUpdated();
       unsubClassDeleted();
@@ -1382,6 +1391,18 @@ export default function App() {
       );
     } catch {
       showToast('warning', 'Failed to update attendance.');
+    }
+  };
+
+  // Handle toggling or marking student request as read/opened
+  const handleToggleRegistrationRead = async (registrationId, isRead) => {
+    try {
+      const updated = await api.toggleRegistrationRead(registrationId, isRead);
+      setRegistrations((prev) =>
+        prev.map((r) => (r.id === registrationId ? { ...r, ...updated, isRead: updated.isRead } : r))
+      );
+    } catch (err) {
+      console.error('Failed to update registration read status:', err);
     }
   };
 
@@ -1622,8 +1643,8 @@ export default function App() {
                 ref={verticalTextRef}
                 className="hidden sm:flex absolute z-20 right-0 lg:-right-2 top-1/2 -translate-y-1/2 gap-2 [writing-mode:vertical-rl] select-none pointer-events-none will-change-transform"
               >
-                <span className="font-serif text-4xl lg:text-5xl tracking-[0.3em] text-[#2B2E31]">STRETCH</span>
-                <span className="text-[9px] font-semibold uppercase tracking-[0.35em] text-[#5C6260]">Yoga • Wellness • Accra</span>
+                {/* <span className="font-serif text-4xl lg:text-5xl tracking-[0.3em] text-[#2B2E31]">STRETCH</span>
+                <span className="text-[9px] font-semibold uppercase tracking-[0.35em] text-[#5C6260]">Yoga • Wellness • Accra</span> */}
               </div>
 
               {/* Editorial Social Media Icons centered right under the hero circle */}
@@ -2108,6 +2129,7 @@ export default function App() {
               onUpdateClass={handleUpdateClass}
               onDeleteClass={handleDeleteClass}
               onToggleCheckIn={handleToggleCheckIn}
+              onToggleRead={handleToggleRegistrationRead}
               onRefreshData={() => {
                 api.getClasses().then(setClasses);
                 api.getRegistrations().then(setRegistrations);

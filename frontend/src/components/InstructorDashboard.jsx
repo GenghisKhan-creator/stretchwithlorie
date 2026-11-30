@@ -23,7 +23,11 @@ import {
   Clock,
   CreditCard,
   ShieldCheck,
-  X
+  X,
+  Eye,
+  EyeOff,
+  Mail,
+  MailOpen
 } from 'lucide-react';
 import AddClassModal from './AddClassModal';
 import EditClassModal from './EditClassModal';
@@ -189,6 +193,7 @@ export default function InstructorDashboard({
   onUpdateClass,
   onDeleteClass,
   onToggleCheckIn,
+  onToggleRead,
   onRefreshData,
   showToast
 }) {
@@ -251,6 +256,9 @@ export default function InstructorDashboard({
   const handleOpenStudentDetails = (reg) => {
     const studentIdentifier = reg.id || reg.bookingRef;
     setSelectedStudentId(studentIdentifier);
+    if (!reg.isRead && !reg.checkedIn) {
+      onToggleRead?.(reg.id, true);
+    }
     try {
       const url = new URL(window.location.href);
       url.searchParams.set('tab', 'roster');
@@ -423,19 +431,34 @@ export default function InstructorDashboard({
       const matchesAttendance =
         attendanceFilter === 'ALL' ||
         (attendanceFilter === 'CHECKED_IN' && reg.checkedIn) ||
-        (attendanceFilter === 'PENDING' && !reg.checkedIn);
+        (attendanceFilter === 'PENDING' && !reg.checkedIn) ||
+        (attendanceFilter === 'UNREAD' && !reg.isRead && !reg.checkedIn) ||
+        (attendanceFilter === 'OPENED' && reg.isRead && !reg.checkedIn);
 
       return matchesSearch && matchesClass && matchesMonth && matchesDate && matchesAttendance;
     });
   }, [registrations, searchTerm, selectedClassFilter, selectedMonthFilter, selectedDateFilter, attendanceFilter]);
 
-  // Attendance metrics
+  // Overall & Filtered Request review and attendance metrics
+  const requestMetrics = useMemo(() => {
+    const total = registrations.length;
+    const unread = registrations.filter((r) => !r.isRead && !r.checkedIn).length;
+    const opened = registrations.filter((r) => r.isRead && !r.checkedIn).length;
+    const checkedIn = registrations.filter((r) => r.checkedIn).length;
+    const pending = total - checkedIn;
+    const attendanceRate = total > 0 ? Math.round((checkedIn / total) * 100) : 0;
+    return { total, unread, opened, checkedIn, pending, attendanceRate };
+  }, [registrations]);
+
+  // Attendance metrics for current filtered slice
   const filteredAttendanceStats = useMemo(() => {
     const total = filteredRegistrations.length;
+    const unread = filteredRegistrations.filter((r) => !r.isRead && !r.checkedIn).length;
+    const opened = filteredRegistrations.filter((r) => r.isRead && !r.checkedIn).length;
     const checkedIn = filteredRegistrations.filter((r) => r.checkedIn).length;
     const pending = total - checkedIn;
     const attendanceRate = total > 0 ? Math.round((checkedIn / total) * 100) : 0;
-    return { total, checkedIn, pending, attendanceRate };
+    return { total, unread, opened, checkedIn, pending, attendanceRate };
   }, [filteredRegistrations]);
 
   // PDF Export Trigger
@@ -540,6 +563,7 @@ export default function InstructorDashboard({
           registration={selectedStudentForModal}
           onBack={handleCloseStudentDetails}
           onToggleCheckIn={onToggleCheckIn}
+          onToggleRead={onToggleRead}
         />
       </div>
     );
@@ -1029,22 +1053,99 @@ export default function InstructorDashboard({
                 </div>
               </div>
 
-              {/* Attendance quick counters */}
+              {/* Request status & attendance quick interactive counters */}
               <div className="flex flex-wrap items-center gap-2 text-xs font-medium pt-1 border-t border-[#E6E1D8]/60">
-                <span className="text-[#5C6260]">Session Attendance:</span>
-                <span className="rounded-full bg-white border border-[#E6E1D8] px-2.5 py-0.5 text-[#2B2E31] font-semibold">
-                  Total: {filteredAttendanceStats.total}
-                </span>
-                <span className="rounded-full bg-[#E5ECE2] border border-[#DCE4D9] px-2.5 py-0.5 text-[#5A6952] font-semibold flex items-center gap-1">
-                  <CheckCheck className="h-3 w-3" />
-                  Checked In: {filteredAttendanceStats.checkedIn}
-                </span>
-                <span className="rounded-full bg-[#FAF5EB] border border-[#E8D7B0] px-2.5 py-0.5 text-[#8C6D23] font-semibold">
-                  Pending: {filteredAttendanceStats.pending}
-                </span>
-                <span className="rounded-full bg-white border border-[#E6E1D8] px-2.5 py-0.5 text-[#5C6260] font-semibold">
-                  Check-in Rate: {filteredAttendanceStats.attendanceRate}%
-                </span>
+                <span className="text-[#5C6260]">Request &amp; Attendance:</span>
+                
+                {/* 1. All */}
+                <button
+                  type="button"
+                  onClick={() => setAttendanceFilter('ALL')}
+                  className={`rounded-full px-2.5 py-1 text-xs font-semibold transition-all cursor-pointer border ${
+                    attendanceFilter === 'ALL'
+                      ? 'bg-[#232D21] text-[#F7E7C4] border-[#232D21] shadow-2xs'
+                      : 'bg-white border-[#E6E1D8] text-[#2B2E31] hover:bg-[#FAF8F5]'
+                  }`}
+                >
+                  Total: {requestMetrics.total}
+                </button>
+
+                {/* 2. Unread Requests */}
+                <button
+                  type="button"
+                  onClick={() => setAttendanceFilter(attendanceFilter === 'UNREAD' ? 'ALL' : 'UNREAD')}
+                  className={`rounded-full px-3 py-1 text-xs font-bold transition-all cursor-pointer border flex items-center gap-1.5 ${
+                    attendanceFilter === 'UNREAD'
+                      ? 'bg-[#1D4ED8] text-white border-[#1D4ED8] shadow-xs ring-2 ring-[#1D4ED8]/30'
+                      : requestMetrics.unread > 0
+                      ? 'bg-[#EFF6FF] border-[#BFDBFE] text-[#1D4ED8] hover:bg-[#DBEAFE]'
+                      : 'bg-white border-[#E6E1D8] text-[#5C6260] hover:bg-[#FAF8F5]'
+                  }`}
+                  title="Filter new unread attendee requests"
+                >
+                  {requestMetrics.unread > 0 && (
+                    <span className="relative flex h-2 w-2">
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
+                      <span className="relative inline-flex rounded-full h-2 w-2 bg-blue-600"></span>
+                    </span>
+                  )}
+                  <span>Unread: {requestMetrics.unread}</span>
+                </button>
+
+                {/* 3. Opened / Reviewed */}
+                <button
+                  type="button"
+                  onClick={() => setAttendanceFilter(attendanceFilter === 'OPENED' ? 'ALL' : 'OPENED')}
+                  className={`rounded-full px-3 py-1 text-xs font-semibold transition-all cursor-pointer border flex items-center gap-1.5 ${
+                    attendanceFilter === 'OPENED'
+                      ? 'bg-[#4B5563] text-white border-[#4B5563] shadow-xs'
+                      : 'bg-white border-[#E6E1D8] text-[#4B5563] hover:bg-[#FAF8F5]'
+                  }`}
+                  title="Filter opened and reviewed requests"
+                >
+                  <Eye className="h-3 w-3 text-[#6B7280]" />
+                  <span>Opened: {requestMetrics.opened}</span>
+                </button>
+
+                {/* 4. Checked In (Present) */}
+                <button
+                  type="button"
+                  onClick={() => setAttendanceFilter(attendanceFilter === 'CHECKED_IN' ? 'ALL' : 'CHECKED_IN')}
+                  className={`rounded-full px-3 py-1 text-xs font-bold transition-all cursor-pointer border flex items-center gap-1.5 ${
+                    attendanceFilter === 'CHECKED_IN'
+                      ? 'bg-[#5A6952] text-white border-[#5A6952] shadow-xs ring-2 ring-[#5A6952]/30'
+                      : 'bg-[#E5ECE2] border-[#DCE4D9] text-[#5A6952] hover:bg-[#D4E0D1]'
+                  }`}
+                  title="Filter checked-in students present on mat"
+                >
+                  <CheckCheck className="h-3.5 w-3.5" />
+                  <span>Checked In: {requestMetrics.checkedIn}</span>
+                </button>
+
+                {/* 5. Pending Attendance */}
+                <button
+                  type="button"
+                  onClick={() => setAttendanceFilter(attendanceFilter === 'PENDING' ? 'ALL' : 'PENDING')}
+                  className={`rounded-full px-2.5 py-1 text-xs font-medium transition-all cursor-pointer border ${
+                    attendanceFilter === 'PENDING'
+                      ? 'bg-[#8C6D23] text-white border-[#8C6D23] shadow-xs'
+                      : 'bg-[#FAF5EB] border-[#E8D7B0] text-[#8C6D23] hover:bg-[#F5EDDC]'
+                  }`}
+                  title="Filter attendees pending check-in"
+                >
+                  Pending Check-in: {requestMetrics.pending}
+                </button>
+
+                {attendanceFilter !== 'ALL' && (
+                  <button
+                    type="button"
+                    onClick={() => setAttendanceFilter('ALL')}
+                    className="inline-flex items-center gap-1 rounded-full bg-stone-100 text-stone-700 px-2 py-0.5 text-[11px] font-bold hover:bg-stone-200 transition-colors cursor-pointer"
+                  >
+                    <span>Clear Filter</span>
+                    <span className="text-[10px]">✕</span>
+                  </button>
+                )}
                 {selectedDateFilter !== 'ALL' && (
                   <button
                     type="button"
@@ -1164,16 +1265,18 @@ export default function InstructorDashboard({
                   </select>
                 </div>
 
-                {/* 5. Attendance Status Filter */}
+                {/* 5. Request Review & Attendance Status Filter */}
                 <div>
                   <select
                     value={attendanceFilter}
                     onChange={(e) => setAttendanceFilter(e.target.value)}
-                    className="w-full rounded-2xl border border-[#E6E1D8] bg-white px-3.5 py-2.5 text-xs text-[#2B2E31] focus:border-[#7A8B71] outline-none shadow-2xs cursor-pointer"
+                    className="w-full rounded-2xl border border-[#E6E1D8] bg-white px-3.5 py-2.5 text-xs text-[#2B2E31] focus:border-[#7A8B71] outline-none shadow-2xs cursor-pointer font-medium"
                   >
-                    <option value="ALL">All Attendance States</option>
-                    <option value="CHECKED_IN">Checked In (Present)</option>
-                    <option value="PENDING">Pending Check-in</option>
+                    <option value="ALL">All Request States ({registrations.length})</option>
+                    <option value="UNREAD">🔵 Unread Requests ({requestMetrics.unread})</option>
+                    <option value="OPENED">👁️ Opened &amp; Reviewed ({requestMetrics.opened})</option>
+                    <option value="CHECKED_IN">✅ Checked In (Present) ({requestMetrics.checkedIn})</option>
+                    <option value="PENDING">⏳ Pending Check-in ({requestMetrics.pending})</option>
                   </select>
                 </div>
               </div>
@@ -1184,14 +1287,14 @@ export default function InstructorDashboard({
               <table className="w-full text-left text-xs">
                 <thead className="bg-[#FAF8F5] text-[11px] font-bold uppercase tracking-wider text-[#5C6260] border-b border-[#E6E1D8]">
                   <tr>
-                    <th className="py-3.5 px-4 sm:px-6">Yogi Name & Ref</th>
+                    <th className="py-3.5 px-4 sm:px-6">Yogi &amp; Request Status</th>
                     <th className="py-3.5 px-4">Class Session</th>
-                    <th className="py-3.5 px-4">Contact Info & Outreach</th>
-                    <th className="py-3.5 px-4">Intake & Notes</th>
+                    <th className="py-3.5 px-4">Contact Info &amp; Outreach</th>
+                    <th className="py-3.5 px-4">Intake &amp; Notes</th>
                     <th className="py-3.5 px-4">Paystack Status</th>
                     <th className="py-3.5 px-4">Booked At</th>
                     <th className="py-3.5 px-4 text-center">Attendance</th>
-                    <th className="py-3.5 px-4 sm:px-6 text-right">View</th>
+                    <th className="py-3.5 px-4 sm:px-6 text-right">Review</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#E6E1D8]">
@@ -1218,19 +1321,65 @@ export default function InstructorDashboard({
 
                       const waPhone = cleanPhoneForWhatsApp(reg.phone);
 
+                      const isCheckedIn = Boolean(reg.checkedIn);
+                      const isUnread = Boolean(!reg.isRead && !reg.checkedIn);
+                      const isOpened = Boolean(reg.isRead && !reg.checkedIn);
+
                       return (
-                        <tr key={reg.id} className="hover:bg-[#FAF8F5]/80 transition-colors">
-                          {/* Student Name & Booking Ref */}
+                        <tr
+                          key={reg.id}
+                          className={`transition-colors border-l-4 ${
+                            isCheckedIn
+                              ? 'border-l-[#7A8B71] bg-white/70 hover:bg-[#FAF8F5]/80'
+                              : isUnread
+                              ? 'border-l-[#2563EB] bg-[#F8FAFC] hover:bg-[#EFF6FF]/70'
+                              : 'border-l-stone-200 bg-white hover:bg-[#FAF8F5]/80'
+                          }`}
+                        >
+                          {/* Student Name & Booking Ref & Clear Request Status */}
                           <td className="py-4 px-4 sm:px-6">
                             <div className="flex items-center gap-3">
-                              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#E5ECE2] text-[#5A6952] font-bold font-serif shrink-0">
+                              <div
+                                className={`flex h-10 w-10 items-center justify-center rounded-2xl font-bold font-serif shrink-0 shadow-2xs relative ${
+                                  isCheckedIn
+                                    ? 'bg-[#E5ECE2] text-[#5A6952]'
+                                    : isUnread
+                                    ? 'bg-[#DBEAFE] text-[#1D4ED8] ring-2 ring-[#BFDBFE]'
+                                    : 'bg-[#F3F4F6] text-[#4B5563]'
+                                }`}
+                              >
                                 {reg.studentName.slice(0, 2).toUpperCase()}
+                                {isUnread && (
+                                  <span className="absolute -top-1 -right-1 flex h-3 w-3">
+                                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
+                                    <span className="relative inline-flex rounded-full h-3 w-3 bg-blue-600 border-2 border-white"></span>
+                                  </span>
+                                )}
                               </div>
-                              <div>
-                                <p className="font-serif font-bold text-[#2B2E31] text-sm">
-                                  {reg.studentName}
-                                </p>
-                                <span className="font-mono text-[10px] text-[#5C6260] bg-stone-100 px-1.5 py-0.5 rounded-sm">
+                              <div className="space-y-1">
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  <p className="font-serif font-bold text-[#2B2E31] text-sm leading-snug">
+                                    {reg.studentName}
+                                  </p>
+                                  {/* Distinctive Request Review Status Badge */}
+                                  {isCheckedIn ? (
+                                    <span className="inline-flex items-center gap-1 rounded-full bg-[#E5ECE2] border border-[#DCE4D9] px-2 py-0.5 text-[10px] font-bold text-[#5A6952]">
+                                      <CheckCircle2 className="h-3 w-3 text-[#5A6952]" />
+                                      Checked In
+                                    </span>
+                                  ) : isUnread ? (
+                                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EFF6FF] border border-[#BFDBFE] px-2.5 py-0.5 text-[10px] font-bold text-[#1D4ED8] shadow-2xs">
+                                      <span className="h-1.5 w-1.5 rounded-full bg-[#2563EB]"></span>
+                                      Unread Request
+                                    </span>
+                                  ) : (
+                                    <span className="inline-flex items-center gap-1 rounded-full bg-[#F3F4F6] border border-[#E5E7EB] px-2 py-0.5 text-[10px] font-semibold text-[#4B5563]">
+                                      <Eye className="h-3 w-3 text-[#6B7280]" />
+                                      Opened
+                                    </span>
+                                  )}
+                                </div>
+                                <span className="font-mono text-[10px] text-[#5C6260] bg-stone-100 px-1.5 py-0.5 rounded-sm inline-block">
                                   {reg.bookingRef}
                                 </span>
                               </div>
@@ -1384,17 +1533,37 @@ export default function InstructorDashboard({
                             </button>
                           </td>
 
-                          {/* Actions */}
+                          {/* Actions: View Details + Toggle Read/Unread */}
                           <td className="py-4 px-4 sm:px-6 text-right">
-                            <button
-                              type="button"
-                              onClick={() => handleOpenStudentDetails(reg)}
-                              className="inline-flex items-center gap-1.5 rounded-xl border border-[#E6E1D8] bg-white hover:bg-[#FAF8F5] px-3 py-1.5 text-xs font-semibold text-[#5C6260] hover:text-[#2B2E31] transition-colors cursor-pointer shadow-2xs"
-                              title="View Full Questionnaire & Student Profile"
-                            >
-                              <ClipboardList className="h-3.5 w-3.5 text-[#5A6952]" />
-                              <span>Details</span>
-                            </button>
+                            <div className="inline-flex items-center gap-1.5 justify-end">
+                              <button
+                                type="button"
+                                onClick={() => onToggleRead?.(reg.id)}
+                                className={`p-1.5 rounded-xl border transition-colors cursor-pointer ${
+                                  reg.isRead
+                                    ? 'border-[#E6E1D8] bg-white text-[#5C6260] hover:text-[#2B2E31] hover:bg-[#FAF8F5]'
+                                    : 'border-[#BFDBFE] bg-[#EFF6FF] text-[#1D4ED8] hover:bg-[#DBEAFE]'
+                                }`}
+                                title={reg.isRead ? 'Mark request as Unread' : 'Mark request as Opened / Read'}
+                                aria-label={reg.isRead ? 'Mark as unread' : 'Mark as opened'}
+                              >
+                                {reg.isRead ? (
+                                  <EyeOff className="h-3.5 w-3.5" />
+                                ) : (
+                                  <Eye className="h-3.5 w-3.5 text-[#1D4ED8]" />
+                                )}
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => handleOpenStudentDetails(reg)}
+                                className="inline-flex items-center gap-1.5 rounded-xl border border-[#E6E1D8] bg-white hover:bg-[#FAF8F5] px-3 py-1.5 text-xs font-semibold text-[#5C6260] hover:text-[#2B2E31] transition-colors cursor-pointer shadow-2xs"
+                                title="Open Questionnaire & View Full Student Profile"
+                              >
+                                <ClipboardList className="h-3.5 w-3.5 text-[#5A6952]" />
+                                <span>Details</span>
+                              </button>
+                            </div>
                           </td>
                         </tr>
                       );

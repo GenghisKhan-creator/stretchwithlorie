@@ -9,6 +9,7 @@ export async function getDashboardStats(req, res, next) {
       SELECT
         COUNT(*)::int AS total_bookings,
         COUNT(CASE WHEN checked_in = true THEN 1 END)::int AS checked_in_count,
+        COUNT(CASE WHEN COALESCE(is_read, false) = false AND COALESCE(checked_in, false) = false THEN 1 END)::int AS unread_count,
         COALESCE(SUM(amount), 0)::numeric AS class_revenue
       FROM registrations
       WHERE payment_status = 'Paid'
@@ -59,6 +60,7 @@ export async function getDashboardStats(req, res, next) {
 
     const totalBookings = regStats.rows[0].total_bookings;
     const checkedIn = regStats.rows[0].checked_in_count;
+    const unreadBookings = regStats.rows[0].unread_count || 0;
     const attendanceRate = totalBookings > 0 ? Math.round((checkedIn / totalBookings) * 100) : 0;
 
     res.json({
@@ -71,6 +73,7 @@ export async function getDashboardStats(req, res, next) {
           giftCardsGHS: giftRev
         },
         totalBookings,
+        unreadBookings,
         checkedInStudents: checkedIn,
         attendanceRatePercent: attendanceRate,
         videoUnlocksCount: videoStats.rows[0].total_video_unlocks,

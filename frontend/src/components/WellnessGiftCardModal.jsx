@@ -19,7 +19,8 @@ import {
   RotateCw,
   Wifi,
   Clock,
-  Palette
+  Palette,
+  AlertCircle
 } from 'lucide-react';
 import MobileMoneyLogo from './MobileMoneyLogo';
 import { PaystackIcon } from './RegistrationForm';
@@ -552,7 +553,7 @@ export default function WellnessGiftCardModal({
         errs.subMomoNumber = 'Mobile Money number is required to push authorization prompt.';
       }
       if (!subFormData.agreedToTerms) {
-        errs.subAgreedToTerms = 'Please confirm agreement to the studio commitments before proceeding.';
+        errs.subAgreedToTerms = 'Please agree to the Terms & Conditions before proceeding to payment.';
       }
     } else {
       if (isCustomAmount && (!finalGiftAmount || finalGiftAmount < minCustomGiftAmount)) {
@@ -565,7 +566,7 @@ export default function WellnessGiftCardModal({
         errs.giftMomoNumber = 'Mobile Money number is required to push authorization prompt.';
       }
       if (!giftFormData.agreedToTerms) {
-        errs.giftAgreedToTerms = 'Please confirm agreement to the studio commitments before proceeding.';
+        errs.giftAgreedToTerms = 'Please agree to the Terms & Conditions before proceeding to payment.';
       }
     }
 
@@ -653,6 +654,7 @@ export default function WellnessGiftCardModal({
           ritualPerks: activeRitualLabels,
           ritualShortLabels: activeRitualShortLabels,
           voucherCode: generatedCode,
+          validityMonths: 3,
           dateIssued,
           paymentMethod: subFormData.paymentChannel === 'momo' ? `${subFormData.momoNetwork} MoMo` : 'Card',
           theme: 'sage'
@@ -662,6 +664,7 @@ export default function WellnessGiftCardModal({
           type: 'gift',
           title: `${currentVoucherTierName} (GH₵ ${finalGiftAmount})`,
           amount: finalGiftAmount,
+          validityMonths: 3,
           voucherTierName: currentVoucherTierName,
           buyerName: giftFormData.senderName,
           buyerPhone: giftFormData.senderPhone,
@@ -1249,7 +1252,7 @@ export default function WellnessGiftCardModal({
                                         VOUCHER • {completedOrder.voucherCode}
                                       </span>
                                       <span className="font-mono text-[8px] sm:text-[9px] text-[#E6E1D8]/80 shrink-0">
-                                        12 MO VALID
+                                        3 MO VALID
                                       </span>
                                     </div>
 
@@ -1943,42 +1946,62 @@ export default function WellnessGiftCardModal({
                         )}
                       </div>
 
-                      {/* MANDATORY MINDFUL STUDIO COMMITMENT */}
-                      <div className={`rounded-2xl border p-4 transition-all ${errors.subAgreedToTerms
+                      {/* MANDATORY TERMS & CONDITIONS BEFORE PAYMENT */}
+                      <div className={`rounded-2xl border p-4 sm:p-5 transition-all ${errors.subAgreedToTerms
                         ? 'border-[#A44A4A] bg-[#FFF8F8] ring-2 ring-[#A44A4A]/25'
                         : 'border-[#E6E1D8] bg-[#FAF8F5]'
                         }`}>
-                        <div className="flex items-center gap-2 pb-2 border-b border-[#E6E1D8]">
-                          <LotusEmblem className="h-4 w-4 text-[#7A8B71]" />
-                          <h5 className="font-serif text-xs font-bold tracking-wide uppercase text-[#2B2E31]">
-                            Studio Sanctuary Commitments
-                          </h5>
+                        <div className="flex items-center justify-between pb-2.5 border-b border-[#E6E1D8]">
+                          <div className="flex items-center gap-2">
+                            <LotusEmblem className="h-4 w-4 text-[#7A8B71]" />
+                            <h5 className="font-serif text-xs font-bold tracking-wide uppercase text-[#2B2E31]">
+                              Terms &amp; Conditions
+                            </h5>
+                          </div>
+                          <span className="text-[10px] uppercase font-bold tracking-wider text-[#7A8B71] bg-[#7A8B71]/10 px-2.5 py-0.5 rounded-full">
+                            Required to proceed
+                          </span>
                         </div>
 
-                        <div className="mt-2.5 space-y-2 text-xs text-[#2B2E31]">
-                          <div className="flex items-start gap-2">
-                            <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#E5ECE2] text-[#5A6952] text-[10px] font-bold mt-0.5">
+                        <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-[#2B2E31]">
+                          <div className="flex items-start gap-2 bg-white/80 rounded-xl p-2.5 border border-[#E6E1D8]/60">
+                            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#E5ECE2] text-[#5A6952] text-[10px] font-bold mt-0.5">
                               1
                             </span>
-                            <p className="leading-relaxed">
-                              I will communicate any physical injuries, tightness, or limitations to Lorie prior to practicing.
-                            </p>
+                            <div>
+                              <p className="font-semibold text-[#2B2E31] text-[11px] leading-tight">Valid for 3 months from activation</p>
+                              <p className="text-[10px] text-[#7A746B] leading-tight mt-0.5">Expires 90 days from activation date.</p>
+                            </div>
                           </div>
-                          <div className="flex items-start gap-2">
-                            <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#E5ECE2] text-[#5A6952] text-[10px] font-bold mt-0.5">
+
+                          <div className="flex items-start gap-2 bg-white/80 rounded-xl p-2.5 border border-[#E6E1D8]/60">
+                            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#E5ECE2] text-[#5A6952] text-[10px] font-bold mt-0.5">
                               2
                             </span>
-                            <p className="leading-relaxed">
-                              I agree to arrive 10 minutes early to disconnect from digital noise and settle onto my mat.
-                            </p>
+                            <div>
+                              <p className="font-semibold text-[#2B2E31] text-[11px] leading-tight">Non-transferable</p>
+                              <p className="text-[10px] text-[#7A746B] leading-tight mt-0.5">Tied strictly to the registered subscriber.</p>
+                            </div>
                           </div>
-                          <div className="flex items-start gap-2">
-                            <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#E5ECE2] text-[#5A6952] text-[10px] font-bold mt-0.5">
+
+                          <div className="flex items-start gap-2 bg-white/80 rounded-xl p-2.5 border border-[#E6E1D8]/60">
+                            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#E5ECE2] text-[#5A6952] text-[10px] font-bold mt-0.5">
                               3
                             </span>
-                            <p className="leading-relaxed">
-                              I understand monthly passes can be rescheduled up to 24 hours in advance.
-                            </p>
+                            <div>
+                              <p className="font-semibold text-[#2B2E31] text-[11px] leading-tight">Book in advance</p>
+                              <p className="text-[10px] text-[#7A746B] leading-tight mt-0.5">Advance slot reservation required before arrival.</p>
+                            </div>
+                          </div>
+
+                          <div className="flex items-start gap-2 bg-white/80 rounded-xl p-2.5 border border-[#E6E1D8]/60">
+                            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#E5ECE2] text-[#5A6952] text-[10px] font-bold mt-0.5">
+                              4
+                            </span>
+                            <div>
+                              <p className="font-semibold text-[#2B2E31] text-[11px] leading-tight">No cash redemption</p>
+                              <p className="text-[10px] text-[#7A746B] leading-tight mt-0.5">Not refundable or redeemable for cash.</p>
+                            </div>
                           </div>
                         </div>
 
@@ -1996,12 +2019,13 @@ export default function WellnessGiftCardModal({
                               className="mt-0.5 h-4 w-4 rounded border-[#D5CEC2] text-[#7A8B71] focus:ring-[#7A8B71] cursor-pointer"
                             />
                             <span className="text-xs font-semibold text-[#2B2E31] leading-snug group-hover:text-[#5A6952] transition-colors">
-                              I accept the sanctuary commitments above and authorize my pass activation. *
+                              I agree to the Terms &amp; Conditions (Valid for 3 months, non-transferable, advance booking required, no cash redemption) and authorize payment. *
                             </span>
                           </label>
 
                           {errors.subAgreedToTerms && (
-                            <p className="mt-1.5 text-[11px] font-semibold text-[#A44A4A]">
+                            <p className="mt-2 text-[11px] font-semibold text-[#A44A4A] flex items-center gap-1.5 bg-[#FFF0F0] px-3 py-1.5 rounded-lg border border-[#A44A4A]/20">
+                              <AlertCircle className="h-3.5 w-3.5 shrink-0" />
                               {errors.subAgreedToTerms}
                             </p>
                           )}
@@ -2174,7 +2198,7 @@ export default function WellnessGiftCardModal({
                                       GIFT PASS • {activePalette.name.toUpperCase()}
                                     </span>
                                     <span className="font-mono text-[8px] sm:text-[9px] text-[#E6E1D8]/80 shrink-0">
-                                      12 MO VALID
+                                      3 MO VALID
                                     </span>
                                   </div>
 
@@ -2585,34 +2609,62 @@ export default function WellnessGiftCardModal({
                         </div>
                       </div>
 
-                      {/* MANDATORY CONFIRMATION BEFORE MAKING PAYMENT */}
-                      <div className={`rounded-2xl border p-4 transition-all ${errors.giftAgreedToTerms
+                      {/* MANDATORY TERMS & CONDITIONS BEFORE PAYMENT */}
+                      <div className={`rounded-2xl border p-4 sm:p-5 transition-all ${errors.giftAgreedToTerms
                         ? 'border-[#A44A4A] bg-[#FFF8F8] ring-2 ring-[#A44A4A]/25'
                         : 'border-[#E6E1D8] bg-[#FAF8F5]'
                         }`}>
-                        <div className="flex items-center gap-2 pb-2 border-b border-[#E6E1D8]">
-                          <LotusEmblem className="h-4 w-4 text-[#A44A4A]" />
-                          <h5 className="font-serif text-xs font-bold tracking-wide uppercase text-[#2B2E31]">
-                            Studio Sanctuary Commitments
-                          </h5>
+                        <div className="flex items-center justify-between pb-2.5 border-b border-[#E6E1D8]">
+                          <div className="flex items-center gap-2">
+                            <LotusEmblem className="h-4 w-4 text-[#C8A253]" />
+                            <h5 className="font-serif text-xs font-bold tracking-wide uppercase text-[#2B2E31]">
+                              Terms &amp; Conditions
+                            </h5>
+                          </div>
+                          <span className="text-[10px] uppercase font-bold tracking-wider text-[#7A8B71] bg-[#7A8B71]/10 px-2.5 py-0.5 rounded-full">
+                            Required to proceed
+                          </span>
                         </div>
 
-                        <div className="mt-2.5 space-y-2 text-xs text-[#2B2E31]">
-                          <div className="flex items-start gap-2">
-                            <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#E5ECE2] text-[#5A6952] text-[10px] font-bold mt-0.5">
+                        <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-[#2B2E31]">
+                          <div className="flex items-start gap-2 bg-white/80 rounded-xl p-2.5 border border-[#E6E1D8]/60">
+                            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#E5ECE2] text-[#5A6952] text-[10px] font-bold mt-0.5">
                               1
                             </span>
-                            <p className="leading-relaxed">
-                              Vouchers are valid for 12 months across all studio group sessions and 1-on-1 private stretches.
-                            </p>
+                            <div>
+                              <p className="font-semibold text-[#2B2E31] text-[11px] leading-tight">Valid for 3 months from activation</p>
+                              <p className="text-[10px] text-[#7A746B] leading-tight mt-0.5">Expires 90 days after voucher activation.</p>
+                            </div>
                           </div>
-                          <div className="flex items-start gap-2">
-                            <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#E5ECE2] text-[#5A6952] text-[10px] font-bold mt-0.5">
+
+                          <div className="flex items-start gap-2 bg-white/80 rounded-xl p-2.5 border border-[#E6E1D8]/60">
+                            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#E5ECE2] text-[#5A6952] text-[10px] font-bold mt-0.5">
                               2
                             </span>
-                            <p className="leading-relaxed">
-                              Recipient will receive instant entry code to book their preferred session date.
-                            </p>
+                            <div>
+                              <p className="font-semibold text-[#2B2E31] text-[11px] leading-tight">Non-transferable</p>
+                              <p className="text-[10px] text-[#7A746B] leading-tight mt-0.5">Pass/voucher is tied to the recipient.</p>
+                            </div>
+                          </div>
+
+                          <div className="flex items-start gap-2 bg-white/80 rounded-xl p-2.5 border border-[#E6E1D8]/60">
+                            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#E5ECE2] text-[#5A6952] text-[10px] font-bold mt-0.5">
+                              3
+                            </span>
+                            <div>
+                              <p className="font-semibold text-[#2B2E31] text-[11px] leading-tight">Book in advance</p>
+                              <p className="text-[10px] text-[#7A746B] leading-tight mt-0.5">Session reservations required prior to attending.</p>
+                            </div>
+                          </div>
+
+                          <div className="flex items-start gap-2 bg-white/80 rounded-xl p-2.5 border border-[#E6E1D8]/60">
+                            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#E5ECE2] text-[#5A6952] text-[10px] font-bold mt-0.5">
+                              4
+                            </span>
+                            <div>
+                              <p className="font-semibold text-[#2B2E31] text-[11px] leading-tight">No cash redemption</p>
+                              <p className="text-[10px] text-[#7A746B] leading-tight mt-0.5">Not exchangeable or refundable for cash currency.</p>
+                            </div>
                           </div>
                         </div>
 
@@ -2630,12 +2682,13 @@ export default function WellnessGiftCardModal({
                               className="mt-0.5 h-4 w-4 rounded border-[#D5CEC2] text-[#7A8B71] focus:ring-[#7A8B71] cursor-pointer"
                             />
                             <span className="text-xs font-semibold text-[#2B2E31] leading-snug group-hover:text-[#5A6952] transition-colors">
-                              I agree to the studio voucher terms and authorize payment. *
+                              I agree to the Terms &amp; Conditions (Valid for 3 months, non-transferable, advance booking required, no cash redemption) and authorize payment. *
                             </span>
                           </label>
 
                           {errors.giftAgreedToTerms && (
-                            <p className="mt-1.5 text-[11px] font-semibold text-[#A44A4A]">
+                            <p className="mt-2 text-[11px] font-semibold text-[#A44A4A] flex items-center gap-1.5 bg-[#FFF0F0] px-3 py-1.5 rounded-lg border border-[#A44A4A]/20">
+                              <AlertCircle className="h-3.5 w-3.5 shrink-0" />
                               {errors.giftAgreedToTerms}
                             </p>
                           )}

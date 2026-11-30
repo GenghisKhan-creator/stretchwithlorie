@@ -15,7 +15,8 @@ import {
   Sparkles,
   MapPin,
   CreditCard,
-  ShieldCheck
+  ShieldCheck,
+  Eye
 } from 'lucide-react';
 import { PaystackIcon } from './RegistrationForm';
 
@@ -70,7 +71,7 @@ function resolveIntake(registration) {
   };
 }
 
-export default function StudentDetailsModal({ registration, onClose, onToggleCheckIn }) {
+export default function StudentDetailsModal({ registration, onClose, onToggleCheckIn, onToggleRead }) {
   const [copied, setCopied] = useState(false);
 
   // Close on Escape key
@@ -83,6 +84,13 @@ export default function StudentDetailsModal({ registration, onClose, onToggleChe
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [onClose]);
+
+  // Automatically mark request as read / opened when viewing student details
+  useEffect(() => {
+    if (registration && !registration.isRead && !registration.checkedIn) {
+      onToggleRead?.(registration.id, true);
+    }
+  }, [registration?.id]);
 
   if (!registration) return null;
 
@@ -308,6 +316,32 @@ export default function StudentDetailsModal({ registration, onClose, onToggleChe
                   )}
                 </div>
 
+                {/* Request Review Status */}
+                <div className="pt-3 border-t border-[#E6E1D8] flex items-center justify-between">
+                  <div>
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#5C6260] block">
+                      Request Review Status
+                    </span>
+                    <span className="text-xs font-semibold text-[#2B2E31]">
+                      {registration.checkedIn
+                        ? 'Processed & Checked In'
+                        : registration.isRead
+                        ? 'Opened & Reviewed'
+                        : 'Unread Request'}
+                    </span>
+                  </div>
+                  {!registration.checkedIn && onToggleRead && (
+                    <button
+                      type="button"
+                      onClick={() => onToggleRead(registration.id, !registration.isRead)}
+                      className="text-[11px] font-medium text-[#7A8B71] hover:underline cursor-pointer"
+                    >
+                      {registration.isRead ? 'Mark as Unread' : 'Mark as Read'}
+                    </button>
+                  )}
+                </div>
+
+                {/* Mat Attendance */}
                 <div className="pt-3 border-t border-[#E6E1D8] flex items-center justify-between">
                   <div>
                     <span className="text-[10px] font-bold uppercase tracking-wider text-[#5C6260] block">

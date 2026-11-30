@@ -974,7 +974,7 @@ export async function exportGiftPassPDF(order, options = {}) {
     personalNote = '',
     voucherCode = 'SWL-VOUCHER',
     classesCount = 4,
-    validityMonths = 1
+    validityMonths = 3
   } = order;
 
   const doc = new jsPDF({
@@ -1156,9 +1156,9 @@ export async function exportGiftPassPDF(order, options = {}) {
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(7.5);
   doc.setTextColor(60, 68, 58);
-  doc.text('1. Present this digital pass or voucher code on your phone when arriving at the studio.', cardX + 24, guideY + 40);
-  doc.text('2. Or book class slots directly on WhatsApp with Lorie at +233 24 123 4567 citing your code.', cardX + 24, guideY + 56);
-  doc.text('3. Complimentary Manduka Pro mats, props and infused post-session herbal tea are included.', cardX + 24, guideY + 72);
+  doc.text('1. Valid for 3 months from activation. Non-transferable.', cardX + 24, guideY + 40);
+  doc.text('2. Book in advance: Reserve slots on WhatsApp with Lorie citing your voucher code.', cardX + 24, guideY + 56);
+  doc.text('3. No cash redemption. Applicable towards all scheduled studio classes and private stretches.', cardX + 24, guideY + 72);
   doc.text('4. Cancellations and rescheduling must be notified 24 hours prior to scheduled class time.', cardX + 24, guideY + 88);
 
   // Footer

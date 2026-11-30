@@ -34,7 +34,8 @@ export function formatRegistration(row) {
     promoCode: row.promo_code || null,
     discountAmount: Number(row.discount_amount || 0),
     creatorName: row.creator_name || null,
-    checkedIn: row.checked_in,
+    checkedIn: Boolean(row.checked_in),
+    isRead: Boolean(row.is_read || row.checked_in),
     registeredAt: row.created_at
   };
 }
@@ -543,7 +544,8 @@ export async function toggleCheckIn(req, res, next) {
     const { id } = req.params;
     const { rows } = await pool.query(
       `UPDATE registrations
-       SET checked_in = NOT checked_in
+       SET checked_in = NOT checked_in,
+           is_read = CASE WHEN NOT checked_in THEN TRUE ELSE is_read END
        WHERE id = $1
        RETURNING *`,
       [id]
@@ -555,6 +557,49 @@ export async function toggleCheckIn(req, res, next) {
 
     const formatted = formatRegistration(rows[0]);
     broadcast('CHECKIN_UPDATED', {
+      registration: formatted
+    });
+
+    res.json({ success: true, data: formatted });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// PATCH /api/registrations/:id/read (Admin toggle or mark request as read/opened)
+export async function toggleRegistrationRead(req, res, next) {
+  try {
+    const { id } = req.params;
+    const { isRead } = req.body || {};
+
+    let query;
+    let params;
+    if (typeof isRead === 'boolean') {
+      query = `
+        UPDATE registrations
+        SET is_read = $2
+        WHERE id = $1
+        RETURNING *
+      `;
+      params = [id, isRead];
+    } else {
+      query = `
+        UPDATE registrations
+        SET is_read = NOT COALESCE(is_read, FALSE)
+        WHERE id = $1
+        RETURNING *
+      `;
+      params = [id];
+    }
+
+    const { rows } = await pool.query(query, params);
+
+    if (rows.length === 0) {
+      return res.status(404).json({ success: false, error: 'Registration not found' });
+    }
+
+    const formatted = formatRegistration(rows[0]);
+    broadcast('REGISTRATION_READ_UPDATED', {
       registration: formatted
     });
 

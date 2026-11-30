@@ -388,7 +388,8 @@ export const api = {
       isFirstTime: bookingData.isFirstTime !== false,
       registeredAt: now.toISOString(),
       formattedTime: 'Just now',
-      checkedIn: false
+      checkedIn: false,
+      isRead: false
     };
 
     const newClassBookedCount = updatedSlots
@@ -647,9 +648,55 @@ export const api = {
 
     await delay(100);
     const registrations = await this.getRegistrations();
-    const updated = registrations.map((r) =>
-      r.id === registrationId ? { ...r, checkedIn: !r.checkedIn } : r
-    );
+    const updated = registrations.map((r) => {
+      if (r.id === registrationId) {
+        const nextChecked = !r.checkedIn;
+        return {
+          ...r,
+          checkedIn: nextChecked,
+          isRead: nextChecked ? true : r.isRead
+        };
+      }
+      return r;
+    });
+    localStorage.setItem(STORAGE_KEY_REGISTRATIONS, JSON.stringify(updated));
+    return updated.find((r) => r.id === registrationId);
+  },
+
+  /**
+   * Toggle or Mark Registration as Read / Opened (Admin Protected)
+   */
+  async toggleRegistrationRead(registrationId, isRead) {
+    try {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 2000);
+      const res = await fetch(`${API_BASE_URL}/bookings/registrations/${registrationId}/read`, {
+        method: 'PATCH',
+        headers: {
+          ...getAuthHeaders(),
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ isRead }),
+        signal: controller.signal
+      });
+      clearTimeout(timeout);
+      if (res.ok) {
+        const json = await res.json();
+        if (json.data) return json.data;
+      }
+    } catch (err) {
+      console.warn('Could not update read status on backend:', err);
+    }
+
+    await delay(100);
+    const registrations = await this.getRegistrations();
+    const updated = registrations.map((r) => {
+      if (r.id === registrationId) {
+        const nextRead = typeof isRead === 'boolean' ? isRead : !r.isRead;
+        return { ...r, isRead: nextRead };
+      }
+      return r;
+    });
     localStorage.setItem(STORAGE_KEY_REGISTRATIONS, JSON.stringify(updated));
     return updated.find((r) => r.id === registrationId);
   },
