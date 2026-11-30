@@ -1550,7 +1550,7 @@ export default function App() {
             </div>
 
             {/* CENTER: Pose figure over orbital architectural ring with vertical editorial type */}
-            <div className="lg:col-span-4 relative flex items-center justify-center min-h-[360px] sm:min-h-[460px] lg:min-h-0">
+            <div className="lg:col-span-4 relative flex items-center justify-center min-h-[380px] sm:min-h-[480px] lg:min-h-0">
               {/* Futuristic rotating celestial SVG halo with subtle orbital gold nodes */}
               <div
                 ref={centerHaloRef}
@@ -1624,6 +1624,84 @@ export default function App() {
               >
                 <span className="font-serif text-4xl lg:text-5xl tracking-[0.3em] text-[#2B2E31]">STRETCH</span>
                 <span className="text-[9px] font-semibold uppercase tracking-[0.35em] text-[#5C6260]">Yoga • Wellness • Accra</span>
+              </div>
+
+              {/* Editorial Social Media Icons centered right under the hero circle */}
+              <div
+                aria-label="Follow Stretch with Lorie on social media"
+                className="gsap-hero-elem absolute bottom-1 sm:bottom-2 lg:-bottom-3 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2.5 sm:gap-3"
+              >
+                <span aria-hidden="true" className="hidden sm:block h-px w-6 bg-gradient-to-r from-transparent to-[#C8A253]/60" />
+
+                <a
+                  href="https://instagram.com/stretchwithlorie"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Instagram"
+                  title="Instagram • @stretchwithlorie"
+                  className="social-icon-bounce group flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full bg-white/85 backdrop-blur-md border border-[#E6E1D8] text-[#2B2E31] shadow-[0_8px_20px_-8px_rgba(35,45,33,0.22)] hover:bg-[#232D21] hover:text-[#F7E7C4] hover:border-[#C8A253]/70 hover:shadow-[0_14px_26px_-8px_rgba(35,45,33,0.42)]"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
+                    <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
+                    <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                    <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
+                  </svg>
+                </a>
+
+                <a
+                  href="https://tiktok.com/@stretchwithlorie"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="TikTok"
+                  title="TikTok • @stretchwithlorie"
+                  className="social-icon-bounce group flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full bg-white/85 backdrop-blur-md border border-[#E6E1D8] text-[#2B2E31] shadow-[0_8px_20px_-8px_rgba(35,45,33,0.22)] hover:bg-[#232D21] hover:text-[#F7E7C4] hover:border-[#C8A253]/70 hover:shadow-[0_14px_26px_-8px_rgba(35,45,33,0.42)]"
+                >
+                  <svg viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4">
+                    <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z" />
+                  </svg>
+                </a>
+
+                <a
+                  href="https://snapchat.com/add/stretchwithlorie"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Snapchat"
+                  title="Snapchat • @stretchwithlorie"
+                  className="social-icon-bounce group flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full bg-white/85 backdrop-blur-md border border-[#E6E1D8] text-[#2B2E31] shadow-[0_8px_20px_-8px_rgba(35,45,33,0.22)] hover:bg-[#232D21] hover:text-[#F7E7C4] hover:border-[#C8A253]/70 hover:shadow-[0_14px_26px_-8px_rgba(35,45,33,0.42)]"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
+                    <path d="M12.2 3c-2.9 0-5.1 2-5.1 5.1 0 .9.1 2 .2 2.9-.3.1-.7.2-1 .2-.3 0-.6-.1-.9-.2-.2-.1-.4-.1-.5-.1-.4 0-.7.3-.7.6 0 .4.4.7 1 .9.4.1.9.3 1.2.6.2.2.2.5.1.8-.5 1.3-1.5 2.4-2.9 2.9-.4.1-.6.4-.6.7 0 .5.6.8 1.5 1 .5.1 1 .2 1.2.6.1.3.2.7.5.9.2.2.5.2.8.2.4 0 .9-.1 1.4-.1.9 0 1.6.3 2.3.7.6.4 1.2.7 2 .7s1.4-.3 2-.7c.7-.4 1.4-.7 2.3-.7.5 0 1 .1 1.4.1.3 0 .6 0 .8-.2.3-.2.4-.6.5-.9.2-.4.7-.5 1.2-.6.9-.2 1.5-.5 1.5-1 0-.3-.2-.6-.6-.7-1.4-.5-2.4-1.6-2.9-2.9-.1-.3-.1-.6.1-.8.3-.3.8-.5 1.2-.6.6-.2 1-.5 1-.9 0-.3-.3-.6-.7-.6-.1 0-.3 0-.5.1-.3.1-.6.2-.9.2-.3 0-.7-.1-1-.2.1-.9.2-2 .2-2.9C17.3 5 15.1 3 12.2 3z" />
+                  </svg>
+                </a>
+
+                <a
+                  href="https://wa.me/233241234567?text=Hello%20Lorie!%20I%20would%20like%20to%20connect%20with%20Stretch%20with%20Lorie."
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="WhatsApp"
+                  title="WhatsApp • Stretch with Lorie"
+                  className="social-icon-bounce group flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full bg-white/85 backdrop-blur-md border border-[#E6E1D8] text-[#2B2E31] shadow-[0_8px_20px_-8px_rgba(35,45,33,0.22)] hover:bg-[#232D21] hover:text-[#F7E7C4] hover:border-[#C8A253]/70 hover:shadow-[0_14px_26px_-8px_rgba(35,45,33,0.42)]"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
+                    <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+                  </svg>
+                </a>
+
+                <a
+                  href="https://youtube.com/@stretchwithlorie"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="YouTube"
+                  title="YouTube • @stretchwithlorie"
+                  className="social-icon-bounce group flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full bg-white/85 backdrop-blur-md border border-[#E6E1D8] text-[#2B2E31] shadow-[0_8px_20px_-8px_rgba(35,45,33,0.22)] hover:bg-[#232D21] hover:text-[#F7E7C4] hover:border-[#C8A253]/70 hover:shadow-[0_14px_26px_-8px_rgba(35,45,33,0.42)]"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
+                    <path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.25 29 29 0 0 0-.46-5.33z" />
+                    <polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02" fill="currentColor" stroke="none" />
+                  </svg>
+                </a>
+
+                <span aria-hidden="true" className="hidden sm:block h-px w-6 bg-gradient-to-l from-transparent to-[#C8A253]/60" />
               </div>
             </div>
 

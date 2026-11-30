@@ -230,6 +230,33 @@ html, body {
 .audio-wave-4 { animation: audioWaveBreath 0.90s ease-in-out infinite 0.12s; }
 .audio-wave-5 { animation: audioWaveBreath 1.30s ease-in-out infinite 0.28s; }
 
+/* Playful springy bounce on hover for hero social media medallions */
+@keyframes socialIconBounce {
+  0%   { transform: translateY(0) scale(1); }
+  28%  { transform: translateY(-8px) scale(1.14); }
+  52%  { transform: translateY(-1.5px) scale(0.96); }
+  74%  { transform: translateY(-5px) scale(1.07); }
+  100% { transform: translateY(-3px) scale(1.05); }
+}
+
+.social-icon-bounce {
+  transition:
+    transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 0.25s ease,
+    color 0.25s ease,
+    border-color 0.25s ease,
+    box-shadow 0.25s ease;
+  will-change: transform;
+}
+
+.social-icon-bounce:hover {
+  animation: socialIconBounce 0.56s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+.social-icon-bounce:active {
+  transform: translateY(0) scale(0.92);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .hero-orbit-slow,
   .hero-orbit-reverse,
@@ -242,7 +269,8 @@ html, body {
   .audio-wave-2,
   .audio-wave-3,
   .audio-wave-4,
-  .audio-wave-5 {
+  .audio-wave-5,
+  .social-icon-bounce:hover {
     animation: none !important;
   }
 }
