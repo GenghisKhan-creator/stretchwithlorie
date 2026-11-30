@@ -17,7 +17,7 @@ import AdminLoginModal from './components/AdminLoginModal';
 import { api } from './services/api';
 import { studioSocket } from './services/websocket';
 import { STUDIO_SCHEDULES } from './data/mockData';
-import loriePoseImg from './assets/lorie_pose_raw.png';
+import loriePoseImg from './assets/lorie_pose_seated.png';
 import flowClubPoseImg from './assets/flow_club_pose.jpg';
 import {
   Calendar,
@@ -176,11 +176,10 @@ function SanctuaryAudioPill({
 
           {/* Inner Sanctuary Disc with Play / Pause Icon */}
           <span
-            className={`relative z-10 flex h-7 w-7 items-center justify-center rounded-full transition-all duration-300 ${
-              isActiveAudio
-                ? 'bg-[#F7E7C4] text-[#232D21] shadow-sm'
-                : 'bg-white/10 text-[#F7F4EF] group-hover/play:bg-[#F7E7C4] group-hover/play:text-[#232D21]'
-            }`}
+            className={`relative z-10 flex h-7 w-7 items-center justify-center rounded-full transition-all duration-300 ${isActiveAudio
+              ? 'bg-[#F7E7C4] text-[#232D21] shadow-sm'
+              : 'bg-white/10 text-[#F7F4EF] group-hover/play:bg-[#F7E7C4] group-hover/play:text-[#232D21]'
+              }`}
           >
             {isPlaying ? (
               <Pause className="h-3 w-3 fill-current" />
@@ -271,11 +270,10 @@ function SanctuaryAudioPill({
 
         {/* Inner Sanctuary Disc */}
         <span
-          className={`relative z-10 flex h-8 w-8 items-center justify-center rounded-full ring-2 ring-white/85 transition-all duration-300 group-active/play:scale-95 ${
-            isActiveAudio
-              ? 'bg-[#232D21] text-[#F7F4EF] shadow-[0_6px_16px_-6px_rgba(35,45,33,0.45)]'
-              : 'bg-[#F4EFE6] text-[#2B2E31] border border-[#2B2E31]/10 group-hover/play:bg-[#232D21] group-hover/play:text-[#F7F4EF] group-hover/play:border-[#232D21]'
-          }`}
+          className={`relative z-10 flex h-8 w-8 items-center justify-center rounded-full ring-2 ring-white/85 transition-all duration-300 group-active/play:scale-95 ${isActiveAudio
+            ? 'bg-[#232D21] text-[#F7F4EF] shadow-[0_6px_16px_-6px_rgba(35,45,33,0.45)]'
+            : 'bg-[#F4EFE6] text-[#2B2E31] border border-[#2B2E31]/10 group-hover/play:bg-[#232D21] group-hover/play:text-[#F7F4EF] group-hover/play:border-[#232D21]'
+            }`}
         >
           {isPlaying ? (
             <Pause className="h-2.5 w-2.5 fill-current" />
@@ -295,14 +293,12 @@ function SanctuaryAudioPill({
         <span className="flex items-center gap-2">
           <span
             aria-hidden="true"
-            className={`h-px w-3 inline-block transition-all duration-300 group-hover/info:w-4 ${
-              isMuted ? 'bg-[#A44A4A]/70' : 'bg-[#C8A253]/85'
-            }`}
+            className={`h-px w-3 inline-block transition-all duration-300 group-hover/info:w-4 ${isMuted ? 'bg-[#A44A4A]/70' : 'bg-[#C8A253]/85'
+              }`}
           />
           <span
-            className={`text-[8.5px] sm:text-[9px] font-semibold uppercase tracking-[0.26em] leading-none ${
-              isMuted ? 'text-[#A44A4A]' : 'text-[#7A8B71]'
-            }`}
+            className={`text-[8.5px] sm:text-[9px] font-semibold uppercase tracking-[0.26em] leading-none ${isMuted ? 'text-[#A44A4A]' : 'text-[#7A8B71]'
+              }`}
           >
             {isMuted ? 'Sound Muted' : 'Sanctuary Sound'}
           </span>
@@ -312,9 +308,8 @@ function SanctuaryAudioPill({
             {waveHeights.map((heightClass, idx) => (
               <span
                 key={idx}
-                className={`audio-wave-bar w-[1.5px] rounded-full transition-opacity duration-300 ${heightClass} ${
-                  idx % 2 === 0 ? 'bg-[#C8A253]' : 'bg-[#7A8B71]'
-                } ${isActiveAudio ? `audio-wave-${idx + 1}` : 'opacity-30 scale-y-[0.35]'}`}
+                className={`audio-wave-bar w-[1.5px] rounded-full transition-opacity duration-300 ${heightClass} ${idx % 2 === 0 ? 'bg-[#C8A253]' : 'bg-[#7A8B71]'
+                  } ${isActiveAudio ? `audio-wave-${idx + 1}` : 'opacity-30 scale-y-[0.35]'}`}
               />
             ))}
           </span>
@@ -333,9 +328,8 @@ function SanctuaryAudioPill({
             </span>
           ) : (
             <span
-              className={`font-serif italic text-[11px] leading-none ${
-                isMuted ? 'text-[#A44A4A]/85' : 'text-[#8A8277]'
-              }`}
+              className={`font-serif italic text-[11px] leading-none ${isMuted ? 'text-[#A44A4A]/85' : 'text-[#8A8277]'
+                }`}
             >
               {isMuted ? 'Muted' : 'Listen'}
             </span>
@@ -350,11 +344,10 @@ function SanctuaryAudioPill({
       <button
         type="button"
         onClick={onToggleMute}
-        className={`flex h-8 w-8 items-center justify-center rounded-full border transition-all duration-300 cursor-pointer active:scale-95 ${
-          isMuted
-            ? 'border-[#A44A4A]/25 bg-[#FBF2F2] text-[#A44A4A] hover:bg-[#F5E4E4]'
-            : 'border-transparent text-[#5C6260] hover:border-[#C8A253]/40 hover:bg-[#EEE9E1]/80 hover:text-[#2B2E31]'
-        }`}
+        className={`flex h-8 w-8 items-center justify-center rounded-full border transition-all duration-300 cursor-pointer active:scale-95 ${isMuted
+          ? 'border-[#A44A4A]/25 bg-[#FBF2F2] text-[#A44A4A] hover:bg-[#F5E4E4]'
+          : 'border-transparent text-[#5C6260] hover:border-[#C8A253]/40 hover:bg-[#EEE9E1]/80 hover:text-[#2B2E31]'
+          }`}
         title={isMuted ? 'Unmute Sanctuary Music' : 'Mute Sanctuary Music'}
         aria-label={isMuted ? 'Unmute Sanctuary Music' : 'Mute Sanctuary Music'}
       >
@@ -702,7 +695,7 @@ export default function App() {
       audioRef.current.volume = 0.38;
       const playPromise = audioRef.current.play();
       if (playPromise !== undefined) {
-        playPromise.then(() => setIsPlayingAudio(true)).catch(() => {});
+        playPromise.then(() => setIsPlayingAudio(true)).catch(() => { });
       }
     }
   }, [isMuted, isPlayingAudio]);
@@ -725,7 +718,7 @@ export default function App() {
     if (!audioEl) return;
     audioEl.volume = 0.38;
 
-    let cleanupListeners = () => {};
+    let cleanupListeners = () => { };
 
     const playPromise = audioEl.play();
     if (playPromise !== undefined) {
@@ -743,7 +736,7 @@ export default function App() {
               audioRef.current.volume = 0.38;
               audioRef.current.play()
                 .then(() => setIsPlayingAudio(true))
-                .catch(() => {});
+                .catch(() => { });
             }
           };
           cleanupListeners = () => {
@@ -1608,21 +1601,21 @@ export default function App() {
               <div
                 ref={centerRingRef}
                 aria-hidden="true"
-                className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-[250px] w-[250px] sm:h-[360px] sm:w-[360px] lg:h-[470px] lg:w-[470px] rounded-full border-[26px] sm:border-[36px] lg:border-[46px] border-white bg-[#E7E1D6] shadow-[0_12px_40px_-18px_rgba(43,46,49,0.12)]"
+                className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-[250px] w-[250px] sm:h-[360px] sm:w-[360px] lg:h-[470px] lg:w-[470px] rounded-full border-[26px] sm:border-[36px] lg:border-[46px] border-white bg-[#7A8B71] shadow-[0_14px_44px_-18px_rgba(35,45,33,0.28)]"
               />
 
               {/* Soft grounded studio floor shadow synchronized with pose levitation */}
               <div
                 ref={poseShadowRef}
                 aria-hidden="true"
-                className="pointer-events-none absolute bottom-2 sm:bottom-3 lg:bottom-4 left-1/2 -translate-x-1/2 h-4 w-32 sm:w-44 lg:w-52 rounded-full bg-[#2B2E31]/18 blur-md will-change-transform"
+                className="pointer-events-none absolute bottom-6 sm:bottom-8 lg:bottom-10 left-1/2 -translate-x-1/2 h-4 sm:h-5 w-44 sm:w-56 lg:w-68 rounded-full bg-[#2B2E31]/20 blur-md will-change-transform"
               />
 
               <img
                 ref={poseImgRef}
                 src={loriePoseImg}
-                alt="Lorie holding a standing vertical split stretch"
-                className="relative z-10 h-[440px] sm:h-[500px] lg:h-[620px] xl:h-[660px] w-auto max-w-none object-contain mix-blend-multiply select-none will-change-transform"
+                alt="Lorie in a seated butterfly meditation pose"
+                className="relative z-10 h-[310px] sm:h-[400px] lg:h-[490px] xl:h-[520px] w-auto max-w-none object-contain drop-shadow-[0_14px_24px_rgba(43,46,49,0.14)] select-none will-change-transform"
               />
 
               <div
@@ -2197,11 +2190,10 @@ export default function App() {
       {/* Sticky Floating Audio Button (compact play button in bottom-left corner when scrolled out of hero) */}
       {!isAdminRoute && (
         <div
-          className={`fixed bottom-4 left-4 sm:bottom-6 sm:left-6 z-40 transition-all duration-300 ease-out ${
-            showStickyAudioPill
-              ? 'opacity-100 translate-y-0 scale-100 pointer-events-auto'
-              : 'opacity-0 translate-y-4 scale-90 pointer-events-none'
-          }`}
+          className={`fixed bottom-4 left-4 sm:bottom-6 sm:left-6 z-40 transition-all duration-300 ease-out ${showStickyAudioPill
+            ? 'opacity-100 translate-y-0 scale-100 pointer-events-auto'
+            : 'opacity-0 translate-y-4 scale-90 pointer-events-none'
+            }`}
         >
           <SanctuaryAudioPill
             isPlaying={isPlayingAudio}

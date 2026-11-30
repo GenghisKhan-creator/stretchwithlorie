@@ -27,7 +27,7 @@ import { exportGiftPassPDF } from '../utils/pdfExport';
 import { api } from '../services/api';
 import { studioSocket } from '../services/websocket';
 import { DEFAULT_WELLNESS_CATALOG } from '../data/wellnessCatalog';
-import loriePoseImg from '../assets/lorie_pose.png';
+import loriePoseImg from '../assets/lorie_pose_seated.png';
 
 // SACRED LOTUS FLOWER SVG EMBLEM
 export function LotusEmblem({ className = 'h-6 w-6 text-[#C8A253]' }) {
@@ -387,7 +387,8 @@ export default function WellnessGiftCardModal({
   const [giftCardTilt, setGiftCardTilt] = useState({ rotateX: 0, rotateY: 0, glareX: 50, glareY: 50, isHovering: false });
   const [isGiftCardFlipped, setIsGiftCardFlipped] = useState(false);
 
-  // Interactive 3D Flip State for Issued Pass on Success Screen
+  // Interactive 3D Tilt & Flip State for Issued Pass on Success Screen
+  const [completedCardTilt, setCompletedCardTilt] = useState({ rotateX: 0, rotateY: 0, glareX: 50, glareY: 50, isHovering: false });
   const [isCompletedCardFlipped, setIsCompletedCardFlipped] = useState(false);
 
   // Subscription state
@@ -494,6 +495,10 @@ export default function WellnessGiftCardModal({
   const selectedPlan = subscriptionPlans.find((p) => p.id === selectedPlanId) || subscriptionPlans[0];
   const activePalette = WELLNESS_PALETTES.find((p) => p.id === giftTheme) || WELLNESS_PALETTES[0];
   const finalGiftAmount = isCustomAmount ? (parseInt(customAmountValue, 10) || 0) : giftAmount;
+  const currentGiftPreset = giftPresets.find((p) => Number(p.amount) === Number(finalGiftAmount));
+  const currentVoucherTierName = currentGiftPreset
+    ? currentGiftPreset.label
+    : (isCustomAmount ? 'Custom Sanctuary Credit' : 'Mindful Gift Pass');
 
   // 3D Pointer Tilt Handlers
   const handleCardMouseMove = (e, setTiltState) => {
@@ -628,6 +633,14 @@ export default function WellnessGiftCardModal({
           title: selectedPlan.name,
           subtitle: selectedPlan.subtitle,
           planId: selectedPlan.id,
+          tierCode: selectedPlan.tierCode,
+          badge: selectedPlan.badge,
+          badgeStyle: selectedPlan.badgeStyle,
+          savings: selectedPlan.savings,
+          cardGradient: selectedPlan.cardGradient,
+          borderAccent: selectedPlan.borderAccent,
+          cardPerks: selectedPlan.cardPerks || [],
+          features: selectedPlan.features || [],
           amount: selectedPlan.price,
           classesCount: selectedPlan.classesPerMonth,
           classesRemaining: selectedPlan.classesPerMonth,
@@ -638,6 +651,7 @@ export default function WellnessGiftCardModal({
           startDate: subFormData.startDate,
           preferredTime: subFormData.preferredTime,
           ritualPerks: activeRitualLabels,
+          ritualShortLabels: activeRitualShortLabels,
           voucherCode: generatedCode,
           dateIssued,
           paymentMethod: subFormData.paymentChannel === 'momo' ? `${subFormData.momoNetwork} MoMo` : 'Card',
@@ -646,8 +660,9 @@ export default function WellnessGiftCardModal({
         : {
           orderId,
           type: 'gift',
-          title: `Wellness Gift Card (GH₵ ${finalGiftAmount})`,
+          title: `${currentVoucherTierName} (GH₵ ${finalGiftAmount})`,
           amount: finalGiftAmount,
+          voucherTierName: currentVoucherTierName,
           buyerName: giftFormData.senderName,
           buyerPhone: giftFormData.senderPhone,
           buyerEmail: giftFormData.senderEmail || '',
@@ -867,151 +882,417 @@ export default function WellnessGiftCardModal({
                     </p>
                   </div>
 
-                  {/* RENDERED LUXURY TACTILE PASS VOUCHER (3D FLIPPABLE ON EDITORIAL ORBIT STAGE) */}
-                  <div className="relative rounded-3xl bg-[#EEE9E1]/65 border border-[#E6E1D8] px-4 py-5 sm:px-6 sm:py-6 overflow-hidden">
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-64 w-64 opacity-45"
-                    >
-                      <svg viewBox="0 0 240 240" className="hero-orbit-slow h-full w-full">
-                        <circle cx="120" cy="120" r="110" fill="none" stroke="#C8A253" strokeOpacity="0.35" strokeWidth="1" strokeDasharray="12 10" />
-                      </svg>
-                    </div>
-                    <div className="relative z-10 space-y-2.5 max-w-[340px] sm:max-w-[460px] mx-auto w-full">
-                      <div className="flex items-center justify-between px-1">
-                        <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#7A746B]">
-                          {isCompletedCardFlipped ? 'Back of Pass' : 'Front of Pass • Tap to Flip'}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => setIsCompletedCardFlipped((prev) => !prev)}
-                          className="inline-flex items-center gap-1.5 rounded-full bg-white/90 border border-[#E6E1D8] hover:border-[#C8A253] px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#2B2E31] shadow-2xs transition-all cursor-pointer"
-                        >
-                          <RotateCw className={`h-3 w-3 text-[#C8A253] transition-transform duration-500 ${isCompletedCardFlipped ? 'rotate-180' : ''}`} />
-                          <span>{isCompletedCardFlipped ? 'Front' : 'Flip 180°'}</span>
-                        </button>
-                      </div>
+                  {/* RENDERED LUXURY TACTILE PASS VOUCHER (SAME 3D MODEL AS STUDIO MEMBERSHIP & MINDFUL GIFTING) */}
+                  {(() => {
+                    const completedPlan =
+                      subscriptionPlans.find((p) => p.id === completedOrder.planId) || selectedPlan;
+                    const completedPalette =
+                      WELLNESS_PALETTES.find((p) => p.id === completedOrder.theme) || WELLNESS_PALETTES[0];
+                    const completedCardPerks = completedOrder.cardPerks || completedPlan.cardPerks || [];
+                    const completedFeatures = completedOrder.features || completedPlan.features || [];
+                    const completedRituals = completedOrder.ritualShortLabels || activeRitualShortLabels || [];
+                    const completedTierCode = completedOrder.tierCode || completedPlan.tierCode || 'PASS';
+                    const completedBadge = completedOrder.badge || completedPlan.badge || 'ACTIVE PASS';
+                    const completedBadgeStyle = completedOrder.badgeStyle || completedPlan.badgeStyle;
+                    const completedGradient = completedOrder.cardGradient || completedPlan.cardGradient;
+                    const completedBorder = completedOrder.borderAccent || completedPlan.borderAccent;
+                    const completedSavings = completedOrder.savings || completedPlan.savings;
 
-                      <div style={{ perspective: '1300px' }} className="w-full select-none">
+                    return (
+                      <div className="relative rounded-3xl bg-[#EEE9E1]/65 border border-[#E6E1D8] px-4 py-5 sm:px-6 sm:py-6 overflow-hidden">
+                        {/* Rotating Editorial Orbital Ring */}
                         <div
-                          onClick={() => setIsCompletedCardFlipped((prev) => !prev)}
-                          style={{
-                            transformStyle: 'preserve-3d',
-                            transform: `rotateY(${isCompletedCardFlipped ? 180 : 0}deg)`,
-                            transition: 'transform 0.68s cubic-bezier(0.34, 1.56, 0.64, 1)'
-                          }}
-                          className="relative grid grid-cols-1 cursor-pointer"
-                          title="Click to flip pass"
+                          aria-hidden="true"
+                          className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-72 w-72 sm:h-80 sm:w-80 opacity-55"
                         >
-                          {/* FRONT FACE OF COMPLETED VOUCHER */}
-                          <div
-                            style={{
-                              backfaceVisibility: 'hidden',
-                              WebkitBackfaceVisibility: 'hidden',
-                              transform: 'rotateY(0deg)'
-                            }}
-                            className={`col-start-1 row-start-1 relative overflow-hidden rounded-2xl sm:rounded-3xl p-3.5 sm:p-5 text-white shadow-xl border flex flex-col justify-between ${completedOrder.theme === 'gold'
-                              ? 'bg-gradient-to-br from-[#7D6020] via-[#9E7B2F] to-[#574112] border-[#F7E7C4]/80'
-                              : completedOrder.theme === 'blush'
-                                ? 'bg-gradient-to-br from-[#7A3E3E] via-[#944F4F] to-[#542828] border-[#F2D5D7]/60'
-                                : completedOrder.theme === 'midnight'
-                                  ? 'bg-gradient-to-br from-[#10160F] via-[#1C261A] to-[#090C08] border-[#C8A253]/75'
-                                  : 'bg-gradient-to-br from-[#232D21] via-[#2F3C2C] to-[#1C241B] border-[#C8A253]/50'
-                              }`}
-                          >
-                            <div className="pointer-events-none absolute -right-8 -bottom-8 opacity-25">
-                              <MandalaWatermark className="h-32 sm:h-40 w-32 sm:w-40 text-[#C8A253]" />
-                            </div>
+                          <svg viewBox="0 0 280 280" className="hero-orbit-slow h-full w-full">
+                            <circle cx="140" cy="140" r="132" fill="none" stroke="#2B2E31" strokeOpacity="0.08" strokeWidth="1" strokeDasharray="60 14 20 14" />
+                            <circle cx="140" cy="140" r="132" fill="none" stroke="#C8A253" strokeOpacity="0.4" strokeWidth="1.2" strokeDasharray="32 320" strokeLinecap="round" />
+                            <circle cx="140" cy="8" r="2.5" fill="#C8A253" fillOpacity="0.85" />
+                          </svg>
+                        </div>
 
-                            <div className="flex items-center justify-between text-[10px] sm:text-xs text-[#E6E1D8]/80 pb-2 border-b border-white/15">
-                              <div className="flex items-center gap-1.5">
-                                <LotusEmblem className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-[#C8A253]" />
-                                <span className="font-serif tracking-widest uppercase font-bold text-[#F7F4EF]">
-                                  Stretch with Lorie
-                                </span>
-                              </div>
-                              <span className="rounded-full bg-white/15 px-2 py-0.5 text-[8px] sm:text-[9px] font-bold text-[#F7E7C4] border border-white/20">
-                                {completedOrder.type === 'subscription' ? 'MEMBER KEYCARD' : 'GIFT VOUCHER'}
+                        <div className="relative z-10 space-y-2.5 max-w-[340px] sm:max-w-[460px] mx-auto w-full">
+                          <div className="flex items-center justify-between gap-2">
+                            <label className="text-[10px] font-semibold uppercase tracking-[0.24em] text-[#5C6260] flex items-center gap-2">
+                              <span className="h-1.5 w-1.5 rounded-full bg-[#C8A253]" />
+                              <span>
+                                {completedOrder.type === 'subscription'
+                                  ? (isCompletedCardFlipped ? 'Back of Keycard' : 'Active 3D Member Keycard')
+                                  : (isCompletedCardFlipped ? 'Back of Gift Card' : 'Active 3D Gift Certificate')}
                               </span>
-                            </div>
-
-                            <div className="my-2.5">
-                              <div className="text-[8px] sm:text-[9px] uppercase tracking-wider text-[#E6E1D8]/70">
-                                {completedOrder.type === 'subscription' ? 'Member Name' : 'Gifted With Love To'}
-                              </div>
-                              <h4 className="text-base sm:text-xl font-serif font-bold text-[#F7F4EF] truncate">
-                                {completedOrder.recipientName}
-                              </h4>
-                              {completedOrder.personalNote && (
-                                <p className="mt-1 text-[10px] sm:text-xs italic text-[#E6E1D8]/95 bg-black/25 px-2.5 py-1.5 rounded-xl border border-white/10 line-clamp-2">
-                                  &ldquo;{completedOrder.personalNote}&rdquo;
-                                </p>
-                              )}
-                            </div>
-
-                            <div className="pt-2 border-t border-white/15 flex items-center justify-between">
-                              <div>
-                                <span className="text-[8px] sm:text-[9px] uppercase text-[#E6E1D8]/70 block font-medium">Pass Value</span>
-                                <span className="text-base sm:text-xl font-bold font-serif text-[#F7E7C4]">
-                                  GH₵ {completedOrder.amount}
-                                </span>
-                              </div>
-
-                              <div className="text-right">
-                                <span className="text-[8px] sm:text-[9px] uppercase text-[#E6E1D8]/70 block font-medium">Voucher Code</span>
-                                <span className="font-mono text-xs sm:text-sm font-bold tracking-wider text-white bg-black/35 px-2.5 py-0.5 rounded-lg border border-white/20 inline-block">
-                                  {completedOrder.voucherCode}
-                                </span>
-                              </div>
-                            </div>
+                            </label>
+                            <button
+                              type="button"
+                              onClick={() => setIsCompletedCardFlipped((prev) => !prev)}
+                              className="inline-flex items-center gap-1.5 rounded-full bg-white/90 hover:bg-[#232D21] text-[#2B2E31] hover:text-[#F7E7C4] border border-[#E6E1D8] hover:border-[#C8A253]/60 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] shadow-2xs transition-all cursor-pointer"
+                            >
+                              <RotateCw className={`h-2.5 w-2.5 sm:h-3 sm:w-3 text-[#C8A253] transition-transform duration-500 ${isCompletedCardFlipped ? 'rotate-180' : ''}`} />
+                              <span>{isCompletedCardFlipped ? 'Front' : 'Flip 180°'}</span>
+                            </button>
                           </div>
 
-                          {/* BACK FACE OF COMPLETED VOUCHER */}
-                          <div
-                            style={{
-                              backfaceVisibility: 'hidden',
-                              WebkitBackfaceVisibility: 'hidden',
-                              transform: 'rotateY(180deg)'
-                            }}
-                            className={`col-start-1 row-start-1 relative overflow-hidden rounded-2xl sm:rounded-3xl p-3.5 sm:p-5 text-white shadow-xl border flex flex-col justify-between ${completedOrder.theme === 'gold'
-                              ? 'bg-gradient-to-br from-[#574112] via-[#7D6020] to-[#3B2B0A] border-[#F7E7C4]/80'
-                              : completedOrder.theme === 'blush'
-                                ? 'bg-gradient-to-br from-[#542828] via-[#7A3E3E] to-[#3A1A1A] border-[#F2D5D7]/60'
-                                : completedOrder.theme === 'midnight'
-                                  ? 'bg-gradient-to-br from-[#090C08] via-[#151D13] to-[#050705] border-[#C8A253]/75'
-                                  : 'bg-gradient-to-br from-[#1C241B] via-[#232D21] to-[#121811] border-[#C8A253]/50'
-                              }`}
-                          >
-                            <div className="-mx-3.5 sm:-mx-5 h-6 sm:h-7 bg-black/55 border-y border-[#C8A253]/40 flex items-center justify-between px-4 sm:px-5">
-                              <span className="font-mono text-[8px] sm:text-[9px] tracking-widest text-[#C8A253] uppercase">
-                                VOUCHER • {completedOrder.orderId}
-                              </span>
-                              <span className="font-mono text-[8px] sm:text-[9px] text-[#E6E1D8]/75">
-                                {completedOrder.dateIssued}
-                              </span>
-                            </div>
+                          <div style={{ perspective: '1300px' }} className="w-full select-none">
+                            <div
+                              onClick={() => setIsCompletedCardFlipped((prev) => !prev)}
+                              onMouseMove={(e) => handleCardMouseMove(e, setCompletedCardTilt)}
+                              onMouseLeave={() => handleCardMouseLeave(setCompletedCardTilt)}
+                              style={{
+                                transformStyle: 'preserve-3d',
+                                transform: `rotateX(${completedCardTilt.rotateX}deg) rotateY(${(isCompletedCardFlipped ? 180 : 0) + (isCompletedCardFlipped ? -completedCardTilt.rotateY : completedCardTilt.rotateY)}deg)`,
+                                transition: 'transform 0.65s cubic-bezier(0.34, 1.56, 0.64, 1)'
+                              }}
+                              className="relative grid grid-cols-1 cursor-pointer group"
+                              title="Tap anywhere on card to flip 180°"
+                            >
+                              {completedOrder.type === 'subscription' ? (
+                                <>
+                                  {/* ================= FRONT FACE OF ISSUED 3D MEMBER KEYCARD ================= */}
+                                  <div
+                                    style={{
+                                      backfaceVisibility: 'hidden',
+                                      WebkitBackfaceVisibility: 'hidden',
+                                      transform: 'rotateY(0deg)'
+                                    }}
+                                    className={`col-start-1 row-start-1 relative overflow-hidden rounded-2xl sm:rounded-3xl p-3.5 sm:p-5 text-white shadow-2xl border-2 flex flex-col justify-between ${completedBorder} bg-gradient-to-br ${completedGradient}`}
+                                  >
+                                    {/* Dynamic 3D Metallic Foil Glare Overlay */}
+                                    <div
+                                      className="pointer-events-none absolute inset-0 z-20 transition-opacity duration-300"
+                                      style={{
+                                        opacity: completedCardTilt.isHovering ? 0.28 : 0.1,
+                                        background: `radial-gradient(circle at ${completedCardTilt.glareX}% ${completedCardTilt.glareY}%, rgba(247, 231, 196, 0.65), transparent 60%)`
+                                      }}
+                                    />
 
-                            <div className="my-2 space-y-1 text-[10px] sm:text-xs text-[#E6E1D8]/90">
-                              <span className="text-[9px] uppercase tracking-wider text-[#C8A253] font-bold block">
-                                How to Use at the Sanctuary
-                              </span>
-                              <p className="leading-snug">
-                                Use code <span className="font-mono font-bold text-[#F7E7C4]">{completedOrder.voucherCode}</span> at checkout when booking any studio class to reserve for GH₵ 0, or present on WhatsApp.
-                              </p>
-                              <p className="text-[9px] sm:text-[10px] text-[#E6E1D8]/75">
-                                Includes Manduka Pro mat reservation & organic herbal tea ritual.
-                              </p>
-                            </div>
+                                    {/* Background Yoga Pose Silhouette & Sacred Geometry */}
+                                    <div className="pointer-events-none absolute right-2 bottom-0 z-0 opacity-15">
+                                      <img
+                                        src={loriePoseImg}
+                                        alt=""
+                                        aria-hidden="true"
+                                        className="h-28 sm:h-40 w-auto object-contain filter brightness-125 contrast-125"
+                                      />
+                                    </div>
+                                    <div className="pointer-events-none absolute -right-8 -top-8 opacity-20">
+                                      <MandalaWatermark className="h-32 sm:h-44 w-32 sm:w-44 text-[#C8A253]" />
+                                    </div>
 
-                            <div className="pt-2 border-t border-white/15 flex items-center justify-between text-[9px] sm:text-[10px] text-[#F7E7C4]">
-                              <span>📍 Suite 4B, East Legon</span>
-                              <span className="underline font-semibold">Tap to flip ↻</span>
+                                    <div className="relative z-10 space-y-2.5 sm:space-y-3.5">
+                                      {/* Top Bar: Brand + Dynamic Tier Badge */}
+                                      <div className="flex items-center justify-between gap-2 pb-2 sm:pb-2.5 border-b border-white/15">
+                                        <div className="flex items-center gap-2 min-w-0">
+                                          <div className="flex h-6 w-6 sm:h-7 sm:w-7 shrink-0 items-center justify-center rounded-lg bg-white/10 border border-[#C8A253]/40">
+                                            <LotusEmblem className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-[#C8A253]" />
+                                          </div>
+                                          <div className="min-w-0">
+                                            <span className="font-serif tracking-widest text-[10px] sm:text-xs uppercase font-bold text-[#F7F4EF] block leading-none truncate">
+                                              Stretch with Lorie
+                                            </span>
+                                            <span className="text-[8px] sm:text-[9px] uppercase tracking-wider text-[#C8A253] font-semibold mt-0.5 block">
+                                              Keycard • {completedTierCode}
+                                            </span>
+                                          </div>
+                                        </div>
+
+                                        <span className={`rounded-full px-2 py-0.5 sm:px-2.5 text-[9px] sm:text-[10px] font-bold tracking-wide shadow-sm shrink-0 ${completedBadgeStyle}`}>
+                                          {completedBadge}
+                                        </span>
+                                      </div>
+
+                                      {/* Middle Row: Horizontal Chip, Member Info & Frosted Price Box */}
+                                      <div className="flex items-center justify-between gap-2">
+                                        <div className="min-w-0 space-y-1">
+                                          <div className="flex items-center gap-1.5">
+                                            <SanctuaryChipSVG className="h-5 w-7 sm:h-6 sm:w-8 shrink-0" />
+                                            <Wifi className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-[#C8A253]/80 rotate-90" />
+                                            <span className="text-[8px] sm:text-[9px] font-mono uppercase tracking-wider text-[#E6E1D8]/70 truncate">
+                                              NFC Pass
+                                            </span>
+                                          </div>
+
+                                          <div className="min-w-0">
+                                            <h4 className="text-sm sm:text-xl font-serif font-bold text-[#F7F4EF] tracking-tight truncate">
+                                              {completedOrder.recipientName}
+                                            </h4>
+                                            <p className="text-[10px] sm:text-xs text-[#F7E7C4] font-semibold truncate">
+                                              {completedOrder.title} • {completedOrder.classesCount} Sessions/Mo
+                                            </p>
+                                          </div>
+                                        </div>
+
+                                        <div className="shrink-0 text-right bg-black/25 px-2.5 py-1.5 sm:px-3 sm:py-2 rounded-xl border border-white/10">
+                                          <span className="text-[8px] sm:text-[9px] uppercase tracking-wider text-[#E6E1D8]/70 block">
+                                            Monthly
+                                          </span>
+                                          <span className="font-serif text-base sm:text-xl font-bold text-[#F7E7C4] block leading-tight">
+                                            GH₵ {completedOrder.amount}
+                                          </span>
+                                          {completedSavings && (
+                                            <span className="text-[8px] sm:text-[9px] text-[#96AD8B] font-semibold block">
+                                              {completedSavings}
+                                            </span>
+                                          )}
+                                        </div>
+                                      </div>
+
+                                      {/* Compact Single-Row Perks Strip */}
+                                      <div className="flex items-center gap-1 overflow-hidden py-0.5">
+                                        {completedCardPerks.slice(0, 2).map((perk, idx) => (
+                                          <span
+                                            key={idx}
+                                            className="inline-flex items-center gap-1 rounded-full bg-white/12 border border-[#C8A253]/40 px-2 py-0.5 text-[8.5px] sm:text-[10px] font-semibold text-[#F7F4EF] whitespace-nowrap shrink-0"
+                                          >
+                                            <Check className="h-2.5 w-2.5 text-[#C8A253]" />
+                                            {perk}
+                                          </span>
+                                        ))}
+                                        {completedRituals.slice(0, 1).map((ritual, idx) => (
+                                          <span
+                                            key={`ritual-${idx}`}
+                                            className="inline-flex items-center gap-1 rounded-full bg-[#C8A253]/25 border border-[#F7E7C4]/50 px-2 py-0.5 text-[8.5px] sm:text-[10px] font-semibold text-[#F7E7C4] whitespace-nowrap shrink-0"
+                                          >
+                                            <Sparkles className="h-2.5 w-2.5 text-[#F7E7C4]" />
+                                            {ritual}
+                                          </span>
+                                        ))}
+                                      </div>
+
+                                      {/* Bottom Metadata Strip: Active Pass Code & Flip Hint */}
+                                      <div className="pt-2 border-t border-white/15 flex items-center justify-between gap-2 text-[9px] sm:text-[10px] text-[#E6E1D8]/85">
+                                        <span className="inline-flex items-center gap-1.5 min-w-0">
+                                          <span className="text-[8px] uppercase tracking-wider text-[#E6E1D8]/70 shrink-0">Code:</span>
+                                          <span className="font-mono text-[10px] sm:text-xs font-bold tracking-wider text-[#F7E7C4] bg-black/35 px-2 py-0.5 rounded-md border border-[#C8A253]/40 truncate">
+                                            {completedOrder.voucherCode}
+                                          </span>
+                                        </span>
+                                        <span className="inline-flex items-center gap-1 rounded-full bg-white/10 group-hover:bg-[#C8A253]/30 border border-[#C8A253]/40 px-2 py-0.5 text-[8.5px] sm:text-[9px] font-bold text-[#F7E7C4] shrink-0 transition-colors">
+                                          <RotateCw className="h-2.5 w-2.5" />
+                                          Flip
+                                        </span>
+                                      </div>
+                                    </div>
+                                  </div>
+
+                                  {/* ================= BACK FACE OF ISSUED 3D MEMBER KEYCARD ================= */}
+                                  <div
+                                    style={{
+                                      backfaceVisibility: 'hidden',
+                                      WebkitBackfaceVisibility: 'hidden',
+                                      transform: 'rotateY(180deg)'
+                                    }}
+                                    className={`col-start-1 row-start-1 relative overflow-hidden rounded-2xl sm:rounded-3xl p-3.5 sm:p-5 text-white shadow-2xl border-2 flex flex-col justify-between ${completedBorder} bg-gradient-to-br ${completedGradient}`}
+                                  >
+                                    {/* Magnetic Sanctuary Gold Strip */}
+                                    <div className="relative z-10 -mx-3.5 sm:-mx-5 h-6 sm:h-8 bg-gradient-to-r from-[#0F130E] via-[#2B2518] to-[#0F130E] border-y border-[#C8A253]/45 flex items-center justify-between px-4 sm:px-5">
+                                      <span className="font-mono text-[8px] sm:text-[9px] tracking-widest text-[#C8A253] uppercase font-bold truncate">
+                                        ACTIVE KEYCARD • {completedOrder.voucherCode}
+                                      </span>
+                                      <span className="font-mono text-[8px] sm:text-[9px] text-[#F7E7C4] shrink-0">
+                                        {completedOrder.dateIssued}
+                                      </span>
+                                    </div>
+
+                                    {/* Horizontal 12-Col Grid */}
+                                    <div className="relative z-10 my-2 grid grid-cols-12 gap-2.5 items-center">
+                                      <div className="col-span-8 space-y-1">
+                                        <span className="text-[9px] sm:text-[10px] uppercase tracking-wider text-[#C8A253] font-bold block truncate">
+                                          How to Redeem • {completedOrder.title}
+                                        </span>
+                                        <p className="text-[9.5px] sm:text-[10.5px] text-[#E6E1D8]/95 leading-snug">
+                                          Enter <span className="font-mono font-bold text-[#F7E7C4]">{completedOrder.voucherCode}</span> at checkout to book classes for GH₵ 0.
+                                        </p>
+                                        <ul className="space-y-0.5 text-[9px] sm:text-[10px] text-[#E6E1D8]/90 leading-tight">
+                                          {completedFeatures.slice(0, 2).map((feat, i) => (
+                                            <li key={i} className="flex items-start gap-1">
+                                              <Check className="h-3 w-3 text-[#C8A253] shrink-0 mt-0.5" />
+                                              <span className="line-clamp-1">{feat}</span>
+                                            </li>
+                                          ))}
+                                        </ul>
+                                      </div>
+
+                                      <div className="col-span-4 flex flex-col items-center justify-center bg-black/35 rounded-xl p-2 border border-[#C8A253]/30 text-center">
+                                        <LotusEmblem className="h-5 w-5 sm:h-7 sm:w-7 text-[#C8A253] mb-0.5" />
+                                        <span className="text-[8.5px] sm:text-[10px] font-bold text-[#F7F4EF] truncate max-w-full block">
+                                          {completedOrder.recipientName}
+                                        </span>
+                                        <span className="text-[7.5px] sm:text-[9px] text-[#E6E1D8]/70 block">
+                                          East Legon
+                                        </span>
+                                      </div>
+                                    </div>
+
+                                    <div className="relative z-10 pt-2 border-t border-white/15 flex items-center justify-between text-[9px] sm:text-[10px] text-[#E6E1D8]/85">
+                                      <span className="truncate">📍 Suite 4B, East Legon, Accra</span>
+                                      <span className="inline-flex items-center gap-1 rounded-full bg-white/15 border border-[#C8A253]/50 px-2 py-0.5 text-[8.5px] sm:text-[9px] font-bold text-[#F7E7C4] shrink-0">
+                                        <RotateCw className="h-2.5 w-2.5" />
+                                        Front
+                                      </span>
+                                    </div>
+                                  </div>
+                                </>
+                              ) : (
+                                <>
+                                  {/* ================= FRONT FACE OF ISSUED 3D GIFT CERTIFICATE ================= */}
+                                  <div
+                                    style={{
+                                      backfaceVisibility: 'hidden',
+                                      WebkitBackfaceVisibility: 'hidden',
+                                      transform: 'rotateY(0deg)'
+                                    }}
+                                    className={`col-start-1 row-start-1 relative overflow-hidden rounded-2xl sm:rounded-3xl p-3.5 sm:p-5 text-white shadow-2xl border-2 flex flex-col justify-between transition-colors duration-300 ${completedPalette.cardGradient} ${completedPalette.borderClass}`}
+                                  >
+                                    {/* Dynamic 3D Metallic Foil Glare Overlay */}
+                                    <div
+                                      className="pointer-events-none absolute inset-0 z-20 transition-opacity duration-300"
+                                      style={{
+                                        opacity: completedCardTilt.isHovering ? 0.28 : 0.1,
+                                        background: `radial-gradient(circle at ${completedCardTilt.glareX}% ${completedCardTilt.glareY}%, rgba(255, 244, 214, 0.65), transparent 60%)`
+                                      }}
+                                    />
+
+                                    {/* Sacred Geometry & Pose Watermarks */}
+                                    <div className="pointer-events-none absolute -right-8 -bottom-8 opacity-25">
+                                      <MandalaWatermark className="h-32 sm:h-44 w-32 sm:w-44 text-[#C8A253]" />
+                                    </div>
+                                    <div className="pointer-events-none absolute right-4 top-8 opacity-12">
+                                      <img
+                                        src={loriePoseImg}
+                                        alt=""
+                                        aria-hidden="true"
+                                        className="h-28 sm:h-36 w-auto object-contain filter brightness-150"
+                                      />
+                                    </div>
+
+                                    {/* Top Row: Brand & Palette Badge */}
+                                    <div className="relative z-10 flex items-center justify-between gap-2 pb-2 border-b border-white/15">
+                                      <div className="flex items-center gap-1.5 min-w-0">
+                                        <LotusEmblem className="h-4 w-4 sm:h-5 sm:w-5 text-[#C8A253] shrink-0" />
+                                        <div className="min-w-0">
+                                          <span className="font-serif tracking-widest uppercase font-bold text-[10px] sm:text-xs text-[#F7F4EF] block leading-none truncate">
+                                            Stretch with Lorie
+                                          </span>
+                                          <span className="text-[8px] sm:text-[9px] uppercase tracking-wider text-[#E6E1D8]/75 block mt-0.5 truncate">
+                                            {completedPalette.name}
+                                          </span>
+                                        </div>
+                                      </div>
+                                      <span className={`rounded-full px-2 py-0.5 text-[8.5px] sm:text-[10px] font-bold border shrink-0 ${completedPalette.pillBg}`}>
+                                        GIFT VOUCHER
+                                      </span>
+                                    </div>
+
+                                    {/* Certificate Recipient, Gift Value + Tier Name & Affirmation */}
+                                    <div className="relative z-10 my-2.5 space-y-2">
+                                      <div className="flex items-center justify-between gap-2">
+                                        <div className="min-w-0">
+                                          <span className="text-[8.5px] sm:text-[10px] uppercase tracking-wider text-[#E6E1D8]/75 block font-medium">
+                                            For
+                                          </span>
+                                          <h4 className="text-base sm:text-xl font-serif font-bold text-[#F7F4EF] tracking-tight truncate">
+                                            {completedOrder.recipientName}
+                                          </h4>
+                                        </div>
+
+                                        <div className="text-right shrink-0">
+                                          <span className="text-[8.5px] sm:text-[10px] uppercase tracking-wider text-[#E6E1D8]/75 block font-medium">
+                                            Gift Value
+                                          </span>
+                                          <span className={`text-lg sm:text-2xl font-serif font-bold leading-none block ${completedPalette.accentText}`}>
+                                            GH₵ {completedOrder.amount}
+                                          </span>
+                                          {completedOrder.voucherTierName && (
+                                            <span className="text-[8.5px] sm:text-[10.5px] font-semibold tracking-wide text-[#F7E7C4] block mt-0.5">
+                                              {completedOrder.voucherTierName}
+                                            </span>
+                                          )}
+                                        </div>
+                                      </div>
+
+                                      {completedOrder.personalNote && (
+                                        <div className="text-[10px] sm:text-xs italic text-[#F7F4EF]/95 leading-snug bg-black/22 px-2.5 py-2 rounded-xl border border-white/12 shadow-inner line-clamp-2">
+                                          &ldquo;{completedOrder.personalNote}&rdquo;
+                                        </div>
+                                      )}
+                                    </div>
+
+                                    {/* Certificate Footer: Sender, Voucher Code & Flip Hint */}
+                                    <div className="relative z-10 pt-2 border-t border-white/15 flex items-center justify-between gap-2 text-[9px] sm:text-[10px]">
+                                      <span className="text-[#E6E1D8]/85 truncate">
+                                        From: <strong className="text-white">{completedOrder.buyerName}</strong>
+                                      </span>
+                                      <div className="flex items-center gap-1.5 shrink-0">
+                                        <span className="font-mono text-[9.5px] sm:text-[11px] font-bold tracking-wider text-[#F7E7C4] bg-black/35 px-2 py-0.5 rounded-md border border-[#C8A253]/40">
+                                          {completedOrder.voucherCode}
+                                        </span>
+                                        <span className="inline-flex items-center gap-1 rounded-full bg-white/10 group-hover:bg-[#C8A253]/30 border border-[#C8A253]/40 px-2 py-0.5 text-[8.5px] sm:text-[9px] font-bold text-[#F7E7C4] transition-colors">
+                                          <RotateCw className="h-2.5 w-2.5" />
+                                          Flip
+                                        </span>
+                                      </div>
+                                    </div>
+                                  </div>
+
+                                  {/* ================= BACK FACE OF ISSUED 3D GIFT CERTIFICATE ================= */}
+                                  <div
+                                    style={{
+                                      backfaceVisibility: 'hidden',
+                                      WebkitBackfaceVisibility: 'hidden',
+                                      transform: 'rotateY(180deg)'
+                                    }}
+                                    className={`col-start-1 row-start-1 relative overflow-hidden rounded-2xl sm:rounded-3xl p-3.5 sm:p-5 text-white shadow-2xl border-2 flex flex-col justify-between transition-colors duration-300 ${completedPalette.cardGradient} ${completedPalette.borderClass}`}
+                                  >
+                                    {/* Artisanal Gold Ribbon Strip */}
+                                    <div className="relative z-10 -mx-3.5 sm:-mx-5 h-6 sm:h-8 bg-black/45 border-y border-[#C8A253]/45 flex items-center justify-between px-4 sm:px-5">
+                                      <span className="font-mono text-[8px] sm:text-[9px] tracking-widest text-[#F7E7C4] uppercase font-bold truncate">
+                                        VOUCHER • {completedOrder.voucherCode}
+                                      </span>
+                                      <span className="font-mono text-[8px] sm:text-[9px] text-[#E6E1D8]/80 shrink-0">
+                                        12 MO VALID
+                                      </span>
+                                    </div>
+
+                                    <div className="relative z-10 my-2 grid grid-cols-12 gap-2.5 items-center">
+                                      <div className="col-span-8 space-y-1">
+                                        <span className="text-[9px] sm:text-[10px] uppercase tracking-wider text-[#F7E7C4] font-bold block truncate">
+                                          {completedOrder.voucherTierName || 'Gift Pass'} • GH₵ {completedOrder.amount}
+                                        </span>
+                                        <p className="text-[9.5px] sm:text-[10.5px] text-[#E6E1D8]/95 leading-snug">
+                                          Use code <span className="font-mono font-bold text-[#F7E7C4]">{completedOrder.voucherCode}</span> at checkout when booking any studio class to reserve for GH₵ 0.
+                                        </p>
+                                        <p className="text-[9px] sm:text-[10px] text-[#E6E1D8]/80 leading-tight">
+                                          Includes complimentary Manduka Pro mat &amp; organic herbal tea ritual.
+                                        </p>
+                                      </div>
+
+                                      <div className="col-span-4 flex flex-col items-center justify-center bg-black/30 rounded-xl p-2 border border-white/15 text-center">
+                                        <LotusEmblem className="h-5 w-5 sm:h-7 sm:w-7 text-[#C8A253] mb-0.5" />
+                                        <span className="text-[8.5px] sm:text-[10px] font-bold text-[#F7F4EF] truncate max-w-full block">
+                                          {completedOrder.recipientName}
+                                        </span>
+                                        <span className="text-[7.5px] sm:text-[9px] text-[#E6E1D8]/75 block">
+                                          East Legon
+                                        </span>
+                                      </div>
+                                    </div>
+
+                                    <div className="relative z-10 pt-2 border-t border-white/15 flex items-center justify-between text-[9px] sm:text-[10px] text-[#E6E1D8]/85">
+                                      <span className="truncate">📍 Suite 4B, East Legon, Accra</span>
+                                      <span className="inline-flex items-center gap-1 rounded-full bg-white/15 border border-[#C8A253]/50 px-2 py-0.5 text-[8.5px] sm:text-[9px] font-bold text-[#F7E7C4] shrink-0">
+                                        <RotateCw className="h-2.5 w-2.5" />
+                                        Front
+                                      </span>
+                                    </div>
+                                  </div>
+                                </>
+                              )}
                             </div>
                           </div>
                         </div>
                       </div>
-                    </div>
-                  </div>
+                    );
+                  })()}
 
                   {/* ACTION BUTTONS ON SUCCESS */}
                   <div className="space-y-3">
@@ -1849,8 +2130,11 @@ export default function WellnessGiftCardModal({
                                         <span className="text-[8.5px] sm:text-[10px] uppercase tracking-wider text-[#E6E1D8]/75 block font-medium">
                                           Gift Value
                                         </span>
-                                        <span className={`text-lg sm:text-2xl font-serif font-bold leading-none ${activePalette.accentText}`}>
+                                        <span className={`text-lg sm:text-2xl font-serif font-bold leading-none block ${activePalette.accentText}`}>
                                           GH₵ {finalGiftAmount || 200}
+                                        </span>
+                                        <span className="text-[8.5px] sm:text-[10.5px] font-semibold tracking-wide text-[#F7E7C4] block mt-0.5">
+                                          {currentVoucherTierName}
                                         </span>
                                       </div>
                                     </div>
@@ -1897,7 +2181,7 @@ export default function WellnessGiftCardModal({
                                   <div className="relative z-10 my-2 grid grid-cols-12 gap-2.5 items-center">
                                     <div className="col-span-8 space-y-1">
                                       <span className="text-[9px] sm:text-[10px] uppercase tracking-wider text-[#F7E7C4] font-bold block truncate">
-                                        Unlocks at Sanctuary (GH₵ {finalGiftAmount || 200})
+                                        {currentVoucherTierName} • Unlocks GH₵ {finalGiftAmount || 200}
                                       </span>
                                       <ul className="space-y-0.5 text-[9.5px] sm:text-[11px] text-[#E6E1D8]/95 leading-tight">
                                         <li className="flex items-start gap-1">
