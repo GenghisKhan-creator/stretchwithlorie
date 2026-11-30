@@ -17,7 +17,7 @@ import AdminLoginModal from './components/AdminLoginModal';
 import { api } from './services/api';
 import { studioSocket } from './services/websocket';
 import { STUDIO_SCHEDULES } from './data/mockData';
-import loriePoseImg from './assets/lorie_pose_seated.png';
+import loriePoseImg from './assets/lorie_pose_garden.jpg';
 import flowClubPoseImg from './assets/flow_club_pose.jpg';
 import {
   Calendar,
@@ -1608,14 +1608,14 @@ export default function App() {
               <div
                 ref={poseShadowRef}
                 aria-hidden="true"
-                className="pointer-events-none absolute bottom-6 sm:bottom-8 lg:bottom-10 left-1/2 -translate-x-1/2 h-4 sm:h-5 w-44 sm:w-56 lg:w-68 rounded-full bg-[#2B2E31]/20 blur-md will-change-transform"
+                className="pointer-events-none absolute bottom-4 sm:bottom-6 lg:bottom-8 left-1/2 -translate-x-1/2 h-4 sm:h-5 w-44 sm:w-56 lg:w-68 rounded-full bg-[#2B2E31]/20 blur-md will-change-transform"
               />
 
               <img
                 ref={poseImgRef}
                 src={loriePoseImg}
-                alt="Lorie in a seated butterfly meditation pose"
-                className="relative z-10 h-[310px] sm:h-[400px] lg:h-[490px] xl:h-[520px] w-auto max-w-none object-contain drop-shadow-[0_14px_24px_rgba(43,46,49,0.14)] select-none will-change-transform"
+                alt="Lorie in a seated butterfly meditation pose on a sage yoga mat in a lush garden"
+                className="relative z-10 h-[202px] w-[202px] sm:h-[292px] sm:w-[292px] lg:h-[382px] lg:w-[382px] rounded-full object-cover object-center ring-1 ring-[#C8A253]/35 shadow-[0_14px_30px_-10px_rgba(35,45,33,0.35)] select-none will-change-transform"
               />
 
               <div
