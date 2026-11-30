@@ -739,30 +739,34 @@ export default function WellnessGiftCardModal({
       <div className="flex min-h-full items-center justify-center py-2 sm:py-4">
         <div
           ref={modalCardRef}
-          className="relative w-full max-w-2xl rounded-[28px] bg-[#FDFCFA] border border-[#E6E1D8] shadow-[0_32px_90px_-24px_rgba(35,45,33,0.38)] overflow-hidden my-auto max-h-[94dvh] sm:max-h-[92vh] flex flex-col text-[#2B2E31]"
+          className={`relative w-full rounded-[28px] bg-[#FDFCFA] border border-[#E6E1D8] shadow-[0_32px_90px_-24px_rgba(35,45,33,0.38)] overflow-hidden my-auto flex flex-col text-[#2B2E31] transition-all duration-300 ${
+            completedOrder
+              ? 'max-w-2xl sm:max-w-3xl max-h-[94dvh] sm:max-h-[92vh]'
+              : 'max-w-2xl sm:max-w-3xl lg:max-w-5xl xl:max-w-[1160px] max-h-[94dvh] lg:h-[88vh] lg:max-h-[840px]'
+          }`}
         >
 
-          {/* SCROLLABLE INNER CONTAINER: Header + Body scroll naturally together (Header is NOT fixed) */}
-          <div className="flex-1 overflow-y-auto no-scrollbar overscroll-contain">
+          {/* SCROLLABLE INNER CONTAINER: Mobile scrolls naturally; Desktop locks into a split-stage atelier */}
+          <div className={`flex-1 min-h-0 flex flex-col overflow-y-auto no-scrollbar overscroll-contain ${!completedOrder ? 'lg:overflow-hidden' : ''}`}>
 
             {/* ========================================================= */}
             {/* EDITORIAL ARCHITECTURAL HEADER (ECHOES HERO SPLIT & ORBIT) */}
             {/* ========================================================= */}
-            <div className="relative bg-[#FDFCFA] px-5 pt-5 pb-5 sm:px-7 sm:pt-7 sm:pb-6 border-b border-[#E6E1D8] overflow-hidden">
+            <div className="relative shrink-0 bg-[#FDFCFA] px-5 py-4 sm:px-7 sm:py-5 border-b border-[#E6E1D8] overflow-hidden">
               {/* Two-tone editorial split background matching Hero */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none hidden sm:block absolute inset-y-0 left-[58%] right-0 bg-[#EEE9E1]/80"
+                className="pointer-events-none hidden sm:block absolute inset-y-0 left-[55%] lg:left-[41.666%] right-0 bg-[#EEE9E1]/75"
               >
-                <div className="absolute left-0 inset-y-0 w-px bg-[#C8A253]/20 overflow-hidden">
-                  <div className="hero-seam-filament h-24 w-full bg-gradient-to-b from-transparent via-[#C8A253]/70 to-transparent" />
+                <div className="absolute left-0 inset-y-0 w-px bg-[#C8A253]/25 overflow-hidden">
+                  <div className="hero-seam-filament h-24 w-full bg-gradient-to-b from-transparent via-[#C8A253]/75 to-transparent" />
                 </div>
               </div>
 
               {/* Subtle rotating celestial orbital halo watermark (matches Hero center halo) */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute -right-14 -top-14 h-48 w-48 opacity-60"
+                className="pointer-events-none absolute -right-12 -top-14 h-44 w-44 opacity-55"
               >
                 <svg viewBox="0 0 200 200" className="hero-orbit-slow h-full w-full">
                   <circle
@@ -790,76 +794,89 @@ export default function WellnessGiftCardModal({
                 </svg>
               </div>
 
-              <div className="relative z-10 flex items-start justify-between gap-4">
-                <div className="space-y-2">
-                  <div className="flex items-center gap-2.5 text-[9.5px] sm:text-[10px] font-semibold uppercase tracking-[0.28em] text-[#7A8B71]">
-                    <span className="h-px w-6 bg-[#C8A253]/85 inline-block" aria-hidden="true" />
-                    <LotusEmblem className="h-3.5 w-3.5 text-[#C8A253]" />
-                    <span>Sanctuary Offerings • Prāṇa &amp; Śānti</span>
+              <div className="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                <div className="flex items-start justify-between gap-4">
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2.5 text-[9.5px] sm:text-[10px] font-semibold uppercase tracking-[0.28em] text-[#7A8B71]">
+                      <span className="h-px w-6 bg-[#C8A253]/85 inline-block" aria-hidden="true" />
+                      <LotusEmblem className="h-3.5 w-3.5 text-[#C8A253]" />
+                      <span>Sanctuary Atelier • Prāṇa &amp; Śānti</span>
+                    </div>
+                    <h2 className="font-serif font-normal text-2xl sm:text-[1.75rem] tracking-[0.03em] text-[#2B2E31] leading-tight">
+                      Studio Membership{' '}
+                      <span className="italic text-[#5A6952]">&amp; Mindful Gifting</span>
+                    </h2>
+                    <p className="font-serif italic text-xs text-[#7A746B] leading-relaxed max-w-md hidden sm:block">
+                      Craft your interactive 3D Sanctuary Member Keycard or compose a bespoke Mindful Gift Voucher.
+                    </p>
                   </div>
-                  <h2 className="font-serif font-normal text-2xl sm:text-[1.75rem] tracking-[0.04em] text-[#2B2E31] leading-tight">
-                    Studio Membership{' '}
-                    <span className="italic text-[#5A6952]">&amp; Mindful Gifting</span>
-                  </h2>
-                  <p className="font-serif italic text-xs sm:text-[13px] text-[#7A746B] leading-relaxed max-w-md">
-                    Personalize your interactive 3D Sanctuary Member Keycard or compose a bespoke Mindful Gift Voucher.
-                  </p>
+
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    className="lg:hidden flex h-9 w-9 items-center justify-center rounded-full bg-white/90 hover:bg-[#232D21] text-[#5C6260] hover:text-[#F7F4EF] transition-all cursor-pointer border border-[#E6E1D8] hover:border-[#C8A253]/60 shadow-2xs shrink-0"
+                    aria-label="Close modal"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="flex h-9 w-9 items-center justify-center rounded-full bg-white/90 hover:bg-[#232D21] text-[#5C6260] hover:text-[#F7F4EF] transition-all cursor-pointer border border-[#E6E1D8] hover:border-[#C8A253]/60 shadow-2xs shrink-0"
-                  aria-label="Close modal"
-                >
-                  <X className="h-4 w-4" />
-                </button>
+                {/* ARCHITECTURAL DUAL-PILL SWITCHER + DESKTOP CLOSE */}
+                <div className="flex items-center gap-3">
+                  {!completedOrder && (
+                    <div className="flex-1 lg:flex-initial grid grid-cols-2 gap-1.5 bg-white/85 lg:bg-[#FDFCFA]/90 p-1.5 rounded-2xl border border-[#E6E1D8] shadow-2xs backdrop-blur-xs">
+                      <button
+                        type="button"
+                        onClick={() => { setActiveTab('subscription'); setErrors({}); }}
+                        className={`flex items-center justify-center gap-2 rounded-xl py-2 px-3 sm:px-4 text-xs sm:text-[13px] transition-all cursor-pointer ${activeTab === 'subscription'
+                          ? 'bg-[#232D21] text-[#F7F4EF] shadow-[0_10px_24px_-10px_rgba(35,45,33,0.55)] ring-1 ring-[#C8A253]/50'
+                          : 'text-[#5C6260] hover:text-[#2B2E31] hover:bg-[#EEE9E1]/60'
+                          }`}
+                      >
+                        <LotusEmblem className={`h-4 w-4 shrink-0 ${activeTab === 'subscription' ? 'text-[#C8A253]' : 'text-[#7A8B71]'}`} />
+                        <div className="text-left leading-tight">
+                          <span className="block font-serif tracking-[0.02em] font-medium whitespace-nowrap">Monthly Flow Pass</span>
+                          <span className={`text-[9px] uppercase tracking-[0.16em] ${activeTab === 'subscription' ? 'text-[#C8A253]' : 'text-[#8A8277]'}`}>
+                            3D Keycard
+                          </span>
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => { setActiveTab('gift'); setErrors({}); }}
+                        className={`flex items-center justify-center gap-2 rounded-xl py-2 px-3 sm:px-4 text-xs sm:text-[13px] transition-all cursor-pointer ${activeTab === 'gift'
+                          ? 'bg-[#232D21] text-[#F7F4EF] shadow-[0_10px_24px_-10px_rgba(35,45,33,0.55)] ring-1 ring-[#C8A253]/50'
+                          : 'text-[#5C6260] hover:text-[#2B2E31] hover:bg-[#EEE9E1]/60'
+                          }`}
+                      >
+                        <Gift className={`h-4 w-4 shrink-0 ${activeTab === 'gift' ? 'text-[#C8A253]' : 'text-[#A44A4A]'}`} />
+                        <div className="text-left leading-tight">
+                          <span className="block font-serif tracking-[0.02em] font-medium whitespace-nowrap">Mindful Gift Card</span>
+                          <span className={`text-[9px] uppercase tracking-[0.16em] ${activeTab === 'gift' ? 'text-[#C8A253]' : 'text-[#8A8277]'}`}>
+                            4 Palettes
+                          </span>
+                        </div>
+                      </button>
+                    </div>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    className="hidden lg:flex h-10 w-10 items-center justify-center rounded-full bg-white/95 hover:bg-[#232D21] text-[#5C6260] hover:text-[#F7F4EF] transition-all cursor-pointer border border-[#E6E1D8] hover:border-[#C8A253]/60 shadow-2xs shrink-0"
+                    aria-label="Close modal"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
               </div>
-
-              {/* ARCHITECTURAL DUAL-PILL SWITCHER */}
-              {!completedOrder && (
-                <div className="relative z-10 mt-5 grid grid-cols-2 gap-1.5 bg-[#EEE9E1]/85 p-1.5 rounded-2xl border border-[#E6E1D8] backdrop-blur-xs">
-                  <button
-                    type="button"
-                    onClick={() => { setActiveTab('subscription'); setErrors({}); }}
-                    className={`flex items-center justify-center gap-2.5 rounded-xl py-2.5 px-3 text-xs sm:text-sm transition-all cursor-pointer ${activeTab === 'subscription'
-                      ? 'bg-[#232D21] text-[#F7F4EF] shadow-[0_10px_24px_-10px_rgba(35,45,33,0.55)] ring-1 ring-[#C8A253]/50'
-                      : 'text-[#5C6260] hover:text-[#2B2E31] hover:bg-white/60'
-                      }`}
-                  >
-                    <LotusEmblem className={`h-4 w-4 shrink-0 ${activeTab === 'subscription' ? 'text-[#C8A253]' : 'text-[#7A8B71]'}`} />
-                    <div className="text-left leading-tight">
-                      <span className="block font-serif tracking-[0.03em] font-medium">Monthly Flow Pass</span>
-                      <span className={`text-[9.5px] uppercase tracking-[0.16em] ${activeTab === 'subscription' ? 'text-[#C8A253]' : 'text-[#8A8277]'}`}>
-                        3D Keycard
-                      </span>
-                    </div>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => { setActiveTab('gift'); setErrors({}); }}
-                    className={`flex items-center justify-center gap-2.5 rounded-xl py-2.5 px-3 text-xs sm:text-sm transition-all cursor-pointer ${activeTab === 'gift'
-                      ? 'bg-[#232D21] text-[#F7F4EF] shadow-[0_10px_24px_-10px_rgba(35,45,33,0.55)] ring-1 ring-[#C8A253]/50'
-                      : 'text-[#5C6260] hover:text-[#2B2E31] hover:bg-white/60'
-                      }`}
-                  >
-                    <Gift className={`h-4 w-4 shrink-0 ${activeTab === 'gift' ? 'text-[#C8A253]' : 'text-[#A44A4A]'}`} />
-                    <div className="text-left leading-tight">
-                      <span className="block font-serif tracking-[0.03em] font-medium">Mindful Gift Card</span>
-                      <span className={`text-[9.5px] uppercase tracking-[0.16em] ${activeTab === 'gift' ? 'text-[#C8A253]' : 'text-[#8A8277]'}`}>
-                        4 Sanctuary Palettes
-                      </span>
-                    </div>
-                  </button>
-                </div>
-              )}
             </div>
 
             {/* ========================================================= */}
             {/* MODAL BODY */}
             {/* ========================================================= */}
-            <div className="p-4 sm:p-7 space-y-7 bg-[#FDFCFA]">
+            <div className={completedOrder ? 'p-4 sm:p-7 space-y-7 bg-[#FDFCFA]' : 'flex-1 min-h-0 flex flex-col lg:overflow-hidden bg-[#FDFCFA]'}>
 
               {/* ========================================================= */}
               {/* SUCCESS CELEBRATION SCREEN */}
@@ -915,7 +932,7 @@ export default function WellnessGiftCardModal({
                           </svg>
                         </div>
 
-                        <div className="relative z-10 space-y-2.5 max-w-[340px] sm:max-w-[460px] mx-auto w-full">
+                        <div className="relative z-10 space-y-2.5 max-w-[360px] sm:max-w-[500px] mx-auto w-full">
                           <div className="flex items-center justify-between gap-2">
                             <label className="text-[10px] font-semibold uppercase tracking-[0.24em] text-[#5C6260] flex items-center gap-2">
                               <span className="h-1.5 w-1.5 rounded-full bg-[#C8A253]" />
@@ -1380,16 +1397,16 @@ export default function WellnessGiftCardModal({
                   {/* TAB 1: MONTHLY SUBSCRIPTION FLOW & LIVE 3D MEMBER KEYCARD */}
                   {/* ========================================================= */}
                   {activeTab === 'subscription' && (
-                    <div className="space-y-6">
+                    <div className="grid grid-cols-1 lg:grid-cols-12 lg:flex-1 lg:min-h-0 lg:overflow-hidden">
 
                       {/* ===================================================== */}
-                      {/* LIVE 3D SANCTUARY MEMBER KEYCARD PREVIEW (HERO ORBITAL STAGE) */}
+                      {/* LEFT STAGE: STICKY 3D SANCTUARY KEYCARD ATELIER GALLERY */}
                       {/* ===================================================== */}
-                      <div className="relative rounded-3xl bg-[#EEE9E1]/65 border border-[#E6E1D8] px-4 py-5 sm:px-6 sm:py-6 overflow-hidden">
+                      <div className="lg:col-span-5 relative bg-gradient-to-br from-[#F4F0E9] via-[#EDE7DC] to-[#E6DFD2] border-b lg:border-b-0 lg:border-r border-[#E6E1D8] px-5 py-6 sm:px-7 lg:py-7 flex flex-col justify-between gap-5 overflow-hidden">
                         {/* Subtle celestial orbital halo behind the 3D card (mirrors Hero center halo) */}
                         <div
                           aria-hidden="true"
-                          className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-72 w-72 sm:h-80 sm:w-80 opacity-55"
+                          className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-80 w-80 lg:h-96 lg:w-96 opacity-55"
                         >
                           <svg viewBox="0 0 280 280" className="hero-orbit-slow h-full w-full">
                             <circle cx="140" cy="140" r="132" fill="none" stroke="#2B2E31" strokeOpacity="0.08" strokeWidth="1" strokeDasharray="60 14 20 14" />
@@ -1398,22 +1415,24 @@ export default function WellnessGiftCardModal({
                           </svg>
                         </div>
 
-                        <div className="relative z-10 space-y-2.5 max-w-[340px] sm:max-w-[460px] mx-auto w-full">
-                          <div className="flex items-center justify-between gap-2">
-                            <label className="text-[10px] font-semibold uppercase tracking-[0.24em] text-[#5C6260] flex items-center gap-2">
-                              <span className="h-1.5 w-1.5 rounded-full bg-[#C8A253]" />
-                              <span>Live 3D Keycard Preview</span>
-                            </label>
+                        {/* Top Atelier Label + Flip Control */}
+                        <div className="relative z-10 flex items-center justify-between gap-2">
+                          <label className="text-[10px] font-semibold uppercase tracking-[0.24em] text-[#5C6260] flex items-center gap-2">
+                            <span className="h-1.5 w-1.5 rounded-full bg-[#C8A253]" />
+                            <span>Live 3D Keycard Preview</span>
+                          </label>
 
-                            <button
-                              type="button"
-                              onClick={() => setIsKeycardFlipped((prev) => !prev)}
-                              className="inline-flex items-center gap-1.5 rounded-full bg-white/90 hover:bg-[#232D21] text-[#2B2E31] hover:text-[#F7E7C4] border border-[#E6E1D8] hover:border-[#C8A253]/60 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] shadow-2xs transition-all cursor-pointer"
-                            >
-                              <RotateCw className={`h-2.5 w-2.5 sm:h-3 sm:w-3 text-[#C8A253] transition-transform duration-500 ${isKeycardFlipped ? 'rotate-180' : ''}`} />
-                              <span>{isKeycardFlipped ? 'Front' : 'Flip 180°'}</span>
-                            </button>
-                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setIsKeycardFlipped((prev) => !prev)}
+                            className="inline-flex items-center gap-1.5 rounded-full bg-white/95 hover:bg-[#232D21] text-[#2B2E31] hover:text-[#F7E7C4] border border-[#E6E1D8] hover:border-[#C8A253]/60 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] shadow-2xs transition-all cursor-pointer"
+                          >
+                            <RotateCw className={`h-2.5 w-2.5 sm:h-3 sm:w-3 text-[#C8A253] transition-transform duration-500 ${isKeycardFlipped ? 'rotate-180' : ''}`} />
+                            <span>{isKeycardFlipped ? 'Front' : 'Flip 180°'}</span>
+                          </button>
+                        </div>
+
+                        <div className="relative z-10 max-w-[380px] sm:max-w-[440px] lg:max-w-full mx-auto w-full my-auto">
 
                           {/* 3D PERSPECTIVE STAGE WITH COMPACT CREDIT-CARD PROPORTIONS */}
                           <div
@@ -1618,85 +1637,204 @@ export default function WellnessGiftCardModal({
                             </div>
                           </div>
                         </div>
+
+                        {/* Live Sanctuary Dossier Summary Card (Left Gallery Footer) */}
+                        <div className="relative z-10 rounded-2xl bg-white/80 backdrop-blur-md border border-[#E6E1D8] p-4 shadow-[0_12px_30px_-16px_rgba(35,45,33,0.2)] space-y-3">
+                          <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[#E6E1D8]/80">
+                            <div className="min-w-0">
+                              <span className="text-[9.5px] font-bold uppercase tracking-[0.2em] text-[#7A8B71] block">
+                                Active Selection
+                              </span>
+                              <span className="font-serif text-base font-bold text-[#2B2E31] block truncate">
+                                {selectedPlan.name}
+                              </span>
+                            </div>
+                            <div className="text-right shrink-0">
+                              <span className="font-serif text-xl font-bold text-[#232D21] block leading-none">
+                                GH₵ {selectedPlan.price}
+                              </span>
+                              <span className="text-[9.5px] uppercase tracking-[0.14em] text-[#8A8277]">
+                                / month
+                              </span>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center justify-between text-[11px] text-[#5C6260]">
+                            <span className="flex items-center gap-1.5">
+                              <Sparkles className="h-3.5 w-3.5 text-[#C8A253]" />
+                              <span>{selectedPlan.classesPerMonth} sessions • {activeRitualShortLabels.length} free rituals</span>
+                            </span>
+                            <span className="font-semibold text-[#5A6952]">{selectedPlan.tierCode}</span>
+                          </div>
+
+                          <div className="hidden lg:flex items-center justify-center gap-2 pt-1 text-[9.5px] font-semibold uppercase tracking-[0.18em] text-[#8A8277]">
+                            <span className="h-1 w-1 rounded-full bg-[#C8A253]" />
+                            <span>Hover card to tilt • Click to flip 180°</span>
+                          </div>
+                        </div>
                       </div>
+
+                      {/* ===================================================== */}
+                      {/* RIGHT STAGE: SCROLLABLE CUSTOMIZATION ATELIER */}
+                      {/* ===================================================== */}
+                      <div className="lg:col-span-7 p-5 sm:p-7 lg:overflow-y-auto no-scrollbar space-y-6 bg-[#FDFCFA]">
 
                       {/* ===================================================== */}
                       {/* STEP 1: CHOOSE YOUR MINDFUL PASS TIER */}
                       {/* ===================================================== */}
-                      <div className="space-y-3.5">
+                      <div className="space-y-4">
                         <div className="flex items-center justify-between gap-2">
                           <label className="flex items-center gap-2.5">
-                            <span className="font-serif italic text-sm text-[#C8A253]">01</span>
-                            <span className="h-px w-4 bg-[#C8A253]/60" aria-hidden="true" />
-                            <span className="text-[10px] font-semibold uppercase tracking-[0.24em] text-[#5C6260]">
+                            <span className="font-serif italic text-base text-[#C8A253]">01</span>
+                            <span className="h-px w-5 bg-[#C8A253]/60" aria-hidden="true" />
+                            <span className="text-[11px] font-bold uppercase tracking-[0.24em] text-[#5C6260]">
                               Select Membership Tier
                             </span>
                           </label>
-                          <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#7A8B71]">
+                          <span className="text-xs font-bold uppercase tracking-[0.16em] text-[#7A8B71] bg-[#7A8B71]/10 px-3 py-1 rounded-full border border-[#7A8B71]/20">
                             {selectedPlan.savings}
                           </span>
                         </div>
 
-                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                          {subscriptionPlans.map((plan) => {
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                          {subscriptionPlans.map((plan, idx) => {
                             const isSelected = selectedPlanId === plan.id;
+                            const isLastOdd = subscriptionPlans.length % 2 === 1 && idx === subscriptionPlans.length - 1;
                             return (
                               <div
                                 key={plan.id}
                                 onClick={() => setSelectedPlanId(plan.id)}
-                                className={`relative cursor-pointer rounded-2xl p-4 transition-all duration-300 border flex flex-col justify-between overflow-hidden ${isSelected
-                                  ? 'bg-white border-[#C8A253] shadow-[0_14px_32px_-14px_rgba(35,45,33,0.18)] ring-1 ring-[#C8A253]/35 -translate-y-0.5'
-                                  : 'bg-[#FDFCFA] border-[#E6E1D8] hover:border-[#C8A253]/60 hover:bg-white'
+                                className={`relative cursor-pointer rounded-2xl sm:rounded-3xl p-5 sm:p-6 transition-all duration-300 border flex flex-col justify-between overflow-hidden ${isLastOdd ? 'sm:col-span-2 min-h-[auto]' : 'min-h-[340px] sm:min-h-[390px]'
+                                  } ${isSelected
+                                    ? 'bg-white border-[#C8A253] shadow-[0_20px_42px_-14px_rgba(35,45,33,0.24)] ring-2 ring-[#C8A253]/60 -translate-y-1.5'
+                                    : 'bg-[#FDFCFA] border-[#E6E1D8] hover:border-[#C8A253]/60 hover:bg-white hover:-translate-y-0.5 shadow-2xs'
                                   }`}
                               >
                                 {isSelected && (
                                   <span
                                     aria-hidden="true"
-                                    className="pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-transparent via-[#C8A253] to-transparent"
+                                    className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#C8A253] via-[#E6C981] to-[#C8A253]"
                                   />
                                 )}
-                                <div>
-                                  <div className="flex items-center justify-between gap-1 mb-2">
-                                    <span className={`text-[9px] font-semibold uppercase tracking-[0.14em] px-2.5 py-0.5 rounded-full ${plan.isPopular
-                                      ? 'bg-[#232D21] text-[#F7E7C4] border border-[#C8A253]/40'
-                                      : 'bg-[#EEE9E1] text-[#5A6952]'
-                                      }`}>
-                                      {plan.badge}
-                                    </span>
-                                    {isSelected && (
-                                      <span className="flex h-4.5 w-4.5 items-center justify-center rounded-full bg-[#232D21] text-[#C8A253]">
-                                        <Check className="h-2.5 w-2.5 stroke-[2.5]" />
-                                      </span>
-                                    )}
+
+                                {isLastOdd ? (
+                                  <div className="grid grid-cols-1 sm:grid-cols-12 gap-5 sm:gap-8 items-center w-full">
+                                    <div className="sm:col-span-7 flex flex-col justify-between">
+                                      <div>
+                                        <div className="flex items-center justify-between gap-1.5 mb-2.5">
+                                          <span className={`text-[10px] sm:text-xs font-bold uppercase tracking-[0.14em] px-3 py-1 rounded-full shadow-2xs ${plan.isPopular
+                                            ? 'bg-[#232D21] text-[#F7E7C4] border border-[#C8A253]/60'
+                                            : 'bg-[#EEE9E1] text-[#5A6952] border border-[#E6E1D8]'
+                                            }`}>
+                                            {plan.badge}
+                                          </span>
+                                          {isSelected && (
+                                            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#232D21] text-[#C8A253] shadow-xs shrink-0 sm:hidden">
+                                              <Check className="h-3.5 w-3.5 stroke-[2.5]" />
+                                            </span>
+                                          )}
+                                        </div>
+
+                                        <div className="flex items-baseline justify-between gap-2">
+                                          <h4 className="font-serif font-bold text-lg sm:text-2xl text-[#2B2E31] tracking-[0.01em] leading-snug">
+                                            {plan.name}
+                                          </h4>
+                                          {isSelected && (
+                                            <span className="hidden sm:flex h-6 w-6 items-center justify-center rounded-full bg-[#232D21] text-[#C8A253] shadow-xs shrink-0">
+                                              <Check className="h-3.5 w-3.5 stroke-[2.5]" />
+                                            </span>
+                                          )}
+                                        </div>
+                                        <p className="font-serif italic text-xs sm:text-[13px] text-[#7A8B71] mt-0.5">
+                                          {plan.subtitle}
+                                        </p>
+                                        <p className="text-xs text-[#5C6260] mt-2 leading-relaxed max-w-md">
+                                          {plan.description}
+                                        </p>
+
+                                        <div className="mt-4 pt-3.5 border-t border-[#E6E1D8]/80 flex items-baseline gap-1.5">
+                                          <span className="text-xs sm:text-sm font-semibold text-[#7A746B]">GH₵</span>
+                                          <span className="font-serif text-3xl sm:text-4xl font-bold text-[#2B2E31] tracking-tight">
+                                            {plan.price}
+                                          </span>
+                                          <span className="text-xs uppercase tracking-[0.12em] text-[#8A8277] font-medium">/ month</span>
+                                        </div>
+
+                                        {plan.savings && (
+                                          <span className="inline-block mt-1.5 text-[11px] font-bold text-[#7A8B71] uppercase tracking-wider">
+                                            ✦ {plan.savings}
+                                          </span>
+                                        )}
+                                      </div>
+                                    </div>
+
+                                    <div className="sm:col-span-5 sm:border-l sm:border-[#E6E1D8]/80 sm:pl-7 pt-4 sm:pt-0 border-t sm:border-t-0 border-[#E6E1D8]/80">
+                                      <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#7A8B71] mb-3 flex items-center gap-1.5">
+                                        <span className="h-1.5 w-1.5 rounded-full bg-[#C8A253]" />
+                                        <span>Included VIP Privileges</span>
+                                      </div>
+                                      <ul className="space-y-2 text-xs text-[#5C6260]">
+                                        {plan.features.slice(0, 4).map((feat, fIdx) => (
+                                          <li key={fIdx} className="flex items-start gap-2">
+                                            <Check className="h-3.5 w-3.5 text-[#C8A253] shrink-0 mt-0.5" />
+                                            <span className="leading-snug">{feat}</span>
+                                          </li>
+                                        ))}
+                                      </ul>
+                                    </div>
                                   </div>
+                                ) : (
+                                  <>
+                                    <div>
+                                      <div className="flex items-center justify-between gap-1.5 mb-3">
+                                        <span className={`text-[10px] sm:text-xs font-bold uppercase tracking-[0.14em] px-3 py-1 rounded-full shadow-2xs ${plan.isPopular
+                                          ? 'bg-[#232D21] text-[#F7E7C4] border border-[#C8A253]/60'
+                                          : 'bg-[#EEE9E1] text-[#5A6952] border border-[#E6E1D8]'
+                                          }`}>
+                                          {plan.badge}
+                                        </span>
+                                        {isSelected && (
+                                          <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#232D21] text-[#C8A253] shadow-xs shrink-0">
+                                            <Check className="h-3.5 w-3.5 stroke-[2.5]" />
+                                          </span>
+                                        )}
+                                      </div>
 
-                                  <h4 className="font-serif font-normal text-base text-[#2B2E31] tracking-[0.02em]">
-                                    {plan.name}
-                                  </h4>
-                                  <p className="font-serif italic text-[11px] text-[#7A8B71]">
-                                    {plan.subtitle}
-                                  </p>
-                                  <p className="text-[11px] text-[#5C6260] mt-1.5 leading-relaxed">
-                                    {plan.description}
-                                  </p>
+                                      <h4 className="font-serif font-bold text-lg sm:text-xl text-[#2B2E31] tracking-[0.01em] leading-snug">
+                                        {plan.name}
+                                      </h4>
+                                      <p className="font-serif italic text-xs sm:text-[13px] text-[#7A8B71] mt-0.5">
+                                        {plan.subtitle}
+                                      </p>
+                                      <p className="text-xs text-[#5C6260] mt-2 leading-relaxed">
+                                        {plan.description}
+                                      </p>
 
-                                  <div className="mt-3.5 flex items-baseline gap-1">
-                                    <span className="text-[11px] font-medium text-[#7A746B]">GH₵</span>
-                                    <span className="font-serif text-2xl font-normal text-[#2B2E31]">
-                                      {plan.price}
-                                    </span>
-                                    <span className="text-[10px] uppercase tracking-[0.12em] text-[#8A8277]">/ mo</span>
-                                  </div>
-                                </div>
+                                      <div className="mt-4 pt-3.5 border-t border-[#E6E1D8]/80 flex items-baseline gap-1.5">
+                                        <span className="text-xs sm:text-sm font-semibold text-[#7A746B]">GH₵</span>
+                                        <span className="font-serif text-3xl sm:text-4xl font-bold text-[#2B2E31] tracking-tight">
+                                          {plan.price}
+                                        </span>
+                                        <span className="text-xs uppercase tracking-[0.12em] text-[#8A8277] font-medium">/ month</span>
+                                      </div>
 
-                                <ul className="mt-3.5 pt-3 border-t border-[#E6E1D8]/80 space-y-1.5 text-[11px] text-[#5C6260]">
-                                  {plan.features.slice(0, 3).map((feat, idx) => (
-                                    <li key={idx} className="flex items-start gap-1.5">
-                                      <Check className="h-3 w-3 text-[#C8A253] shrink-0 mt-0.5" />
-                                      <span>{feat}</span>
-                                    </li>
-                                  ))}
-                                </ul>
+                                      {plan.savings && (
+                                        <span className="inline-block mt-1.5 text-[11px] font-bold text-[#7A8B71] uppercase tracking-wider">
+                                          ✦ {plan.savings}
+                                        </span>
+                                      )}
+                                    </div>
+
+                                    <ul className="mt-4 pt-3.5 border-t border-[#E6E1D8]/80 space-y-2 text-xs text-[#5C6260]">
+                                      {plan.features.slice(0, 4).map((feat, fIdx) => (
+                                        <li key={fIdx} className="flex items-start gap-2">
+                                          <Check className="h-3.5 w-3.5 text-[#C8A253] shrink-0 mt-0.5" />
+                                          <span className="leading-snug">{feat}</span>
+                                        </li>
+                                      ))}
+                                    </ul>
+                                  </>
+                                )}
                               </div>
                             );
                           })}
@@ -2031,6 +2169,7 @@ export default function WellnessGiftCardModal({
                           )}
                         </div>
                       </div>
+                      </div>
                     </div>
                   )}
 
@@ -2038,41 +2177,42 @@ export default function WellnessGiftCardModal({
                   {/* TAB 2: MINDFUL GIFT CARD GENERATOR (4 PALETTES & AFFIRMATIONS) */}
                   {/* ========================================================= */}
                   {activeTab === 'gift' && (
-                    <div className="space-y-6">
+                    <div className="grid grid-cols-1 lg:grid-cols-12 lg:flex-1 lg:min-h-0 lg:overflow-hidden">
 
                       {/* ===================================================== */}
-                      {/* INTERACTIVE 3D MINDFUL GIFT CERTIFICATE PREVIEW (HERO ORBITAL STAGE) */}
+                      {/* LEFT STAGE: STICKY 3D MINDFUL GIFT CERTIFICATE GALLERY */}
                       {/* ===================================================== */}
-                      <div className="space-y-4">
-                        <div className="relative rounded-3xl bg-[#EEE9E1]/65 border border-[#E6E1D8] px-4 py-5 sm:px-6 sm:py-6 overflow-hidden">
-                          {/* Subtle celestial orbital halo behind the 3D gift card */}
-                          <div
-                            aria-hidden="true"
-                            className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-72 w-72 sm:h-80 sm:w-80 opacity-55"
+                      <div className="lg:col-span-5 relative bg-gradient-to-br from-[#F4F0E9] via-[#EDE7DC] to-[#E6DFD2] border-b lg:border-b-0 lg:border-r border-[#E6E1D8] px-5 py-6 sm:px-7 lg:py-7 flex flex-col justify-between gap-5 overflow-hidden">
+                        {/* Subtle celestial orbital halo behind the 3D gift card */}
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-80 w-80 lg:h-96 lg:w-96 opacity-55"
+                        >
+                          <svg viewBox="0 0 280 280" className="hero-orbit-slow h-full w-full">
+                            <circle cx="140" cy="140" r="132" fill="none" stroke="#2B2E31" strokeOpacity="0.08" strokeWidth="1" strokeDasharray="60 14 20 14" />
+                            <circle cx="140" cy="140" r="132" fill="none" stroke="#C8A253" strokeOpacity="0.4" strokeWidth="1.2" strokeDasharray="32 320" strokeLinecap="round" />
+                            <circle cx="140" cy="8" r="2.5" fill="#C8A253" fillOpacity="0.85" />
+                          </svg>
+                        </div>
+
+                        {/* Top Atelier Label + Flip Control */}
+                        <div className="relative z-10 flex items-center justify-between gap-2">
+                          <label className="text-[10px] font-semibold uppercase tracking-[0.24em] text-[#5C6260] flex items-center gap-2">
+                            <span className="h-1.5 w-1.5 rounded-full bg-[#C8A253]" />
+                            <span>Live 3D Gift Card Preview</span>
+                          </label>
+
+                          <button
+                            type="button"
+                            onClick={() => setIsGiftCardFlipped((prev) => !prev)}
+                            className="inline-flex items-center gap-1.5 rounded-full bg-white/95 hover:bg-[#232D21] text-[#2B2E31] hover:text-[#F7E7C4] border border-[#E6E1D8] hover:border-[#C8A253]/60 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] shadow-2xs transition-all cursor-pointer"
                           >
-                            <svg viewBox="0 0 280 280" className="hero-orbit-slow h-full w-full">
-                              <circle cx="140" cy="140" r="132" fill="none" stroke="#2B2E31" strokeOpacity="0.08" strokeWidth="1" strokeDasharray="60 14 20 14" />
-                              <circle cx="140" cy="140" r="132" fill="none" stroke="#C8A253" strokeOpacity="0.4" strokeWidth="1.2" strokeDasharray="32 320" strokeLinecap="round" />
-                              <circle cx="140" cy="8" r="2.5" fill="#C8A253" fillOpacity="0.85" />
-                            </svg>
-                          </div>
+                            <RotateCw className={`h-2.5 w-2.5 sm:h-3 sm:w-3 text-[#C8A253] transition-transform duration-500 ${isGiftCardFlipped ? 'rotate-180' : ''}`} />
+                            <span>{isGiftCardFlipped ? 'Front' : 'Flip 180°'}</span>
+                          </button>
+                        </div>
 
-                          <div className="relative z-10 space-y-2.5 max-w-[340px] sm:max-w-[460px] mx-auto w-full">
-                            <div className="flex items-center justify-between gap-2">
-                              <label className="text-[10px] font-semibold uppercase tracking-[0.24em] text-[#5C6260] flex items-center gap-2">
-                                <span className="h-1.5 w-1.5 rounded-full bg-[#C8A253]" />
-                                <span>Live 3D Gift Card Preview</span>
-                              </label>
-
-                              <button
-                                type="button"
-                                onClick={() => setIsGiftCardFlipped((prev) => !prev)}
-                                className="inline-flex items-center gap-1.5 rounded-full bg-white/90 hover:bg-[#232D21] text-[#2B2E31] hover:text-[#F7E7C4] border border-[#E6E1D8] hover:border-[#C8A253]/60 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] shadow-2xs transition-all cursor-pointer"
-                              >
-                                <RotateCw className={`h-2.5 w-2.5 sm:h-3 sm:w-3 text-[#C8A253] transition-transform duration-500 ${isGiftCardFlipped ? 'rotate-180' : ''}`} />
-                                <span>{isGiftCardFlipped ? 'Front' : 'Flip 180°'}</span>
-                              </button>
-                            </div>
+                        <div className="relative z-10 max-w-[380px] sm:max-w-[440px] lg:max-w-full mx-auto w-full my-auto">
 
                             {/* 3D GIFT CARD STAGE WITH COMPACT PHYSICAL CARD PROPORTIONS */}
                             <div style={{ perspective: '1300px' }} className="w-full select-none">
@@ -2245,12 +2385,54 @@ export default function WellnessGiftCardModal({
                               </div>
                             </div>
                           </div>
+
+                        {/* Live Gift Voucher Dossier Summary Card (Left Gallery Footer) */}
+                        <div className="relative z-10 rounded-2xl bg-white/80 backdrop-blur-md border border-[#E6E1D8] p-4 shadow-[0_12px_30px_-16px_rgba(35,45,33,0.2)] space-y-3">
+                          <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[#E6E1D8]/80">
+                            <div className="min-w-0">
+                              <span className="text-[9.5px] font-bold uppercase tracking-[0.2em] text-[#7A8B71] block">
+                                Bespoke Voucher
+                              </span>
+                              <span className="font-serif text-base font-bold text-[#2B2E31] block truncate">
+                                {currentVoucherTierName}
+                              </span>
+                            </div>
+                            <div className="text-right shrink-0">
+                              <span className="font-serif text-xl font-bold text-[#232D21] block leading-none">
+                                GH₵ {finalGiftAmount || 200}
+                              </span>
+                              <span className="text-[9.5px] uppercase tracking-[0.14em] text-[#8A8277]">
+                                {activePalette.name}
+                              </span>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center justify-between text-[11px] text-[#5C6260]">
+                            <span className="flex items-center gap-1.5 truncate">
+                              <span className={`h-2.5 w-2.5 rounded-full shrink-0 border border-white shadow-xs ${activePalette.swatchBg}`} />
+                              <span className="truncate">
+                                For: <strong className="text-[#2B2E31]">{giftFormData.recipientName.trim() || 'Cherished Guest'}</strong>
+                              </span>
+                            </span>
+                            <span className="font-semibold text-[#5A6952] shrink-0">3-Mo Valid</span>
+                          </div>
+
+                          <div className="hidden lg:flex items-center justify-center gap-2 pt-1 text-[9.5px] font-semibold uppercase tracking-[0.18em] text-[#8A8277]">
+                            <span className="h-1 w-1 rounded-full bg-[#C8A253]" />
+                            <span>Hover card to tilt • Click to flip 180°</span>
+                          </div>
                         </div>
+                      </div>
+
+                      {/* ===================================================== */}
+                      {/* RIGHT STAGE: SCROLLABLE GIFT CUSTOMIZATION ATELIER */}
+                      {/* ===================================================== */}
+                      <div className="lg:col-span-7 p-5 sm:p-7 lg:overflow-y-auto no-scrollbar space-y-6 bg-[#FDFCFA]">
 
                         {/* ===================================================== */}
                         {/* 4 WELLNESS PALETTES SELECTOR (NAMED SWATCH CARDS) */}
                         {/* ===================================================== */}
-                        <div className="pt-1 space-y-3">
+                        <div className="space-y-3">
                           <div className="flex items-center justify-between">
                             <label className="flex items-center gap-2.5">
                               <span className="font-serif italic text-sm text-[#C8A253]">01</span>
@@ -2261,7 +2443,7 @@ export default function WellnessGiftCardModal({
                             </label>
                           </div>
 
-                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4 gap-2">
                             {WELLNESS_PALETTES.map((palette) => {
                               const isSelected = giftTheme === palette.id;
                               return (
@@ -2290,7 +2472,6 @@ export default function WellnessGiftCardModal({
                             })}
                           </div>
                         </div>
-                      </div>
 
                       {/* ===================================================== */}
                       {/* STEP 2: CHOOSE GIFT VALUE OR CUSTOM AMOUNT VOUCHER */}
@@ -2694,6 +2875,7 @@ export default function WellnessGiftCardModal({
                           )}
                         </div>
                       </div>
+                      </div>
                     </div>
                   )}
                 </>
@@ -2707,14 +2889,14 @@ export default function WellnessGiftCardModal({
           {/* ========================================================= */}
           {!completedOrder && (
             <div className="bg-[#FDFCFA] border-t border-[#E6E1D8] px-4 py-3.5 sm:px-7 sm:py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shrink-0">
-              {/* <div className="flex items-center gap-2">
+              <div className="hidden sm:flex items-center gap-2.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#7A746B]">
                 <ShieldCheck className="h-4 w-4 text-[#7A8B71] shrink-0" />
-                <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#7A746B]">
-                  Paystack Encrypted • Instant Issuance
-                </span>
-              </div> */}
+                <span>Paystack Encrypted</span>
+                <span className="h-1 w-1 rounded-full bg-[#C8A253]" />
+                <span>Instant Digital Issuance</span>
+              </div>
 
-              <div className="flex items-center gap-2.5">
+              <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end">
                 <button
                   type="button"
                   onClick={onClose}
