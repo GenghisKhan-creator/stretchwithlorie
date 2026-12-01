@@ -4,7 +4,8 @@ import {
   getAllRegistrations,
   toggleCheckIn,
   toggleRegistrationRead,
-  getBookingByRef
+  getBookingByRef,
+  triggerRegistrationEmail
 } from '../controllers/bookingsController.js';
 import { requireAdminAuth } from '../middleware/authMiddleware.js';
 import { bookingWriteLimiter, promoValidateLimiter } from '../middleware/securityMiddleware.js';
@@ -19,5 +20,6 @@ router.get('/ref/:bookingRef', promoValidateLimiter, getBookingByRef);
 router.get('/registrations', requireAdminAuth, getAllRegistrations);
 router.patch('/registrations/:id/checkin', requireAdminAuth, toggleCheckIn);
 router.patch('/registrations/:id/read', requireAdminAuth, toggleRegistrationRead);
+router.post('/registrations/:id/send-email', requireAdminAuth, triggerRegistrationEmail);
 
 export default router;

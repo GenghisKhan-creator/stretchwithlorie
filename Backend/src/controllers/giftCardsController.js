@@ -4,6 +4,7 @@ import { formatClass } from './classesController.js';
 import { formatRegistration } from './bookingsController.js';
 import { maskEmail, maskPhone } from '../middleware/securityMiddleware.js';
 import { broadcast } from '../websocket.js';
+import { sendGiftCardReceiptEmails } from '../services/emailService.js';
 
 // Format gift card row for consistent API response
 export function formatGiftCard(row) {
@@ -30,6 +31,7 @@ export function formatGiftCard(row) {
     status: row.status,
     createdAt: row.created_at,
     redeemedAt: row.redeemed_at || null,
+    receiptEmailSentAt: row.receipt_email_sent_at || null,
     redemptionHistory: typeof row.redemption_history === 'string'
       ? JSON.parse(row.redemption_history)
       : (Array.isArray(row.redemption_history) ? row.redemption_history : [])
@@ -141,6 +143,11 @@ export async function createGiftCard(req, res, next) {
 
     const formatted = formatGiftCard(rows[0]);
     broadcast('NEW_GIFT_CARD', formatted);
+
+    // Asynchronously email PDF receipt to buyer (and gift card voucher to recipient if applicable)
+    sendGiftCardReceiptEmails(formatted).catch((mailErr) => {
+      console.warn('[GiftCards] Async receipt email dispatch warning:', mailErr.message);
+    });
 
     res.status(201).json({
       success: true,

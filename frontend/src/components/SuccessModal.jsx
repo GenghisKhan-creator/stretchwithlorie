@@ -183,7 +183,10 @@ export default function SuccessModal({
               Your Mat is Reserved!
             </h2>
             <p className="gsap-success-elem mt-1 text-xs sm:text-sm text-[#5C6260] px-1 break-words">
-              We've sent your entry pass and session receipt to <span className="font-semibold text-[#2B2E31] break-all">{email}</span>.
+              Your official <strong>PDF Receipt &amp; Entry Pass</strong> has been emailed to <span className="font-semibold text-[#2B2E31] break-all">{email}</span>.
+            </p>
+            <p className="gsap-success-elem mt-1 text-[11px] text-[#7A8B71] font-medium">
+              ✦ A gentle session reminder will also be emailed 4 hours before your class.
             </p>
           </div>
 

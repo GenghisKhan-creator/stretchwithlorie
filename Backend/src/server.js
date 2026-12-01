@@ -7,6 +7,7 @@ import morgan from 'morgan';
 import dotenv from 'dotenv';
 import { testConnection, pool } from './config/db.js';
 import { initWebSocketServer } from './websocket.js';
+import { startEmailScheduler, stopEmailScheduler } from './services/emailScheduler.js';
 
 import classesRoutes from './routes/classesRoutes.js';
 import bookingsRoutes from './routes/bookingsRoutes.js';
@@ -129,13 +130,17 @@ server.listen(PORT, async () => {
   console.log(`🌐 Allowed Client: ${CLIENT_URL}`);
   console.log(`====================================================`);
 
-  // Check database connection on boot
-  await testConnection(false);
+  // Check database connection on boot & launch automated email scheduler
+  const dbOk = await testConnection(false);
+  if (dbOk) {
+    startEmailScheduler();
+  }
 });
 
 // Graceful Shutdown
 process.on('SIGINT', async () => {
   console.log('\n[Server] Gracefully shutting down...');
+  stopEmailScheduler();
   await pool.end();
   process.exit(0);
 });

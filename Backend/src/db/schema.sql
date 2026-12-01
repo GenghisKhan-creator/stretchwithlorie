@@ -73,6 +73,11 @@ ALTER TABLE registrations ADD COLUMN IF NOT EXISTS creator_name VARCHAR(150) DEF
 ALTER TABLE registrations ADD COLUMN IF NOT EXISTS intake JSONB DEFAULT NULL;
 ALTER TABLE registrations ADD COLUMN IF NOT EXISTS is_first_time BOOLEAN DEFAULT TRUE;
 ALTER TABLE registrations ADD COLUMN IF NOT EXISTS is_read BOOLEAN DEFAULT FALSE;
+ALTER TABLE registrations ADD COLUMN IF NOT EXISTS scheduled_start_at TIMESTAMP WITH TIME ZONE DEFAULT NULL;
+ALTER TABLE registrations ADD COLUMN IF NOT EXISTS scheduled_end_at TIMESTAMP WITH TIME ZONE DEFAULT NULL;
+ALTER TABLE registrations ADD COLUMN IF NOT EXISTS receipt_email_sent_at TIMESTAMP WITH TIME ZONE DEFAULT NULL;
+ALTER TABLE registrations ADD COLUMN IF NOT EXISTS reminder_sent_at TIMESTAMP WITH TIME ZONE DEFAULT NULL;
+ALTER TABLE registrations ADD COLUMN IF NOT EXISTS missed_email_sent_at TIMESTAMP WITH TIME ZONE DEFAULT NULL;
 
 -- 3. Guided Stretch & Yoga Videos Library
 CREATE TABLE IF NOT EXISTS videos (
@@ -146,6 +151,25 @@ ALTER TABLE gift_cards ADD COLUMN IF NOT EXISTS classes_used INT DEFAULT 0;
 ALTER TABLE gift_cards ADD COLUMN IF NOT EXISTS balance NUMERIC(10, 2) DEFAULT NULL;
 ALTER TABLE gift_cards ADD COLUMN IF NOT EXISTS redeemed_at TIMESTAMP WITH TIME ZONE DEFAULT NULL;
 ALTER TABLE gift_cards ADD COLUMN IF NOT EXISTS redemption_history JSONB DEFAULT '[]'::jsonb;
+ALTER TABLE gift_cards ADD COLUMN IF NOT EXISTS receipt_email_sent_at TIMESTAMP WITH TIME ZONE DEFAULT NULL;
+
+-- 9. Automated & Transactional Email Audit Logs
+CREATE TABLE IF NOT EXISTS email_logs (
+  id VARCHAR(60) PRIMARY KEY,
+  email_type VARCHAR(50) NOT NULL,
+  recipient_email VARCHAR(150) NOT NULL,
+  recipient_name VARCHAR(150),
+  subject VARCHAR(255) NOT NULL,
+  reference_id VARCHAR(80),
+  registration_id VARCHAR(60),
+  status VARCHAR(40) NOT NULL DEFAULT 'sent',
+  preview_url TEXT DEFAULT NULL,
+  error_message TEXT DEFAULT NULL,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_registrations_scheduled_start ON registrations(scheduled_start_at);
+CREATE INDEX IF NOT EXISTS idx_email_logs_reference ON email_logs(reference_id);
 
 -- 7. Creator Collaborations, Referrals & Discount Codes
 CREATE TABLE IF NOT EXISTS referral_codes (

@@ -702,6 +702,28 @@ export const api = {
   },
 
   /**
+   * Manually trigger or resend a transactional / care email for a registration (Admin Protected)
+   * @param {string} registrationId
+   * @param {'receipt' | 'reminder' | 'missed_checkin'} emailType
+   */
+  async sendRegistrationEmail(registrationId, emailType = 'receipt') {
+    const res = await fetch(`${API_BASE_URL}/bookings/registrations/${registrationId}/send-email`, {
+      method: 'POST',
+      headers: {
+        ...getAuthHeaders(),
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ emailType })
+    });
+
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(json.error || 'Could not send email. Please check server connection.');
+    }
+    return json;
+  },
+
+  /**
    * Dashboard Statistics (Admin Protected)
    */
   async getDashboardStats() {

@@ -1178,6 +1178,14 @@ export default function App() {
       }
     });
 
+    const unsubEmail = studioSocket.subscribe('REGISTRATION_EMAIL_UPDATED', (data) => {
+      if (data?.registration) {
+        setRegistrations((prev) =>
+          prev.map((r) => (r.id === data.registration.id ? { ...r, ...data.registration } : r))
+        );
+      }
+    });
+
     const unsubClassCreated = studioSocket.subscribe('CLASS_CREATED', (newClass) => {
       setClasses((prev) => [newClass, ...prev.filter((c) => c.id !== newClass.id)]);
       showToast('info', `🗓️ New session "${newClass.title}" published!`);
@@ -1215,6 +1223,7 @@ export default function App() {
       unsubReg();
       unsubCheckin();
       unsubRead();
+      unsubEmail();
       unsubClassCreated();
       unsubClassUpdated();
       unsubClassDeleted();

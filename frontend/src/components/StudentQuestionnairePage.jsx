@@ -16,9 +16,11 @@ import {
   CreditCard,
   ShieldCheck,
   Eye,
-  EyeOff
+  EyeOff,
+  Send
 } from 'lucide-react';
 import { PaystackIcon } from './RegistrationForm';
+import { api } from '../services/api';
 
 // Helper to extract or parse structured intake from registration
 function resolveIntake(registration) {
@@ -102,6 +104,34 @@ function formatExactDateTime(dateInput) {
 
 export default function StudentQuestionnairePage({ registration, onBack, onToggleCheckIn, onToggleRead }) {
   const [copied, setCopied] = useState(false);
+  const [sendingEmailType, setSendingEmailType] = useState(null);
+  const [emailFeedback, setEmailFeedback] = useState(null);
+  const [localSentStamps, setLocalSentStamps] = useState({});
+
+  const handleSendEmail = async (emailType) => {
+    if (!registration?.id || sendingEmailType) return;
+    setSendingEmailType(emailType);
+    setEmailFeedback(null);
+    try {
+      const res = await api.sendRegistrationEmail(registration.id, emailType);
+      setLocalSentStamps((prev) => ({
+        ...prev,
+        [emailType]: new Date().toISOString()
+      }));
+      setEmailFeedback({
+        type: 'success',
+        message: res.message || 'Email sent!',
+        previewUrl: res.previewUrl || null
+      });
+    } catch (err) {
+      setEmailFeedback({
+        type: 'error',
+        message: err.message || 'Could not dispatch email.'
+      });
+    } finally {
+      setSendingEmailType(null);
+    }
+  };
 
   // Scroll to top on mount
   useEffect(() => {
@@ -433,6 +463,112 @@ export default function StudentQuestionnairePage({ registration, onBack, onToggl
                   </a>
                 </div>
               </div>
+            </div>
+          </div>
+
+          {/* Automated Email Care & PDF Receipt Center */}
+          <div className="rounded-3xl border border-[#E6E1D8] bg-white p-6 space-y-4 shadow-sm">
+            <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#E6E1D8]">
+              <div className="flex items-center gap-2">
+                <Mail className="h-4 w-4 text-[#C8A253]" />
+                <h3 className="text-xs font-bold uppercase tracking-wider text-[#5C6260]">
+                  Automated Email Care &amp; Receipts
+                </h3>
+              </div>
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-[#7A8B71] bg-[#E5ECE2]/70 px-2 py-0.5 rounded-full">
+                Auto-Active
+              </span>
+            </div>
+
+            <div className="space-y-2.5 text-xs">
+              {/* 1. PDF Payment Receipt */}
+              <div className="flex items-center justify-between gap-2 p-3 rounded-2xl bg-[#FAF8F5] border border-[#E6E1D8]">
+                <div className="min-w-0">
+                  <p className="font-bold text-[#2B2E31]">PDF Receipt &amp; Entry Pass</p>
+                  <p className="text-[11px] text-[#7A746B]">
+                    {registration.receiptEmailSentAt || localSentStamps.receipt
+                      ? '✓ Sent to client inbox'
+                      : 'Auto-dispatched on payment'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={Boolean(sendingEmailType)}
+                  onClick={() => handleSendEmail('receipt')}
+                  className="inline-flex items-center gap-1 rounded-xl bg-white hover:bg-[#232D21] text-[#232D21] hover:text-[#F7F4EF] border border-[#E6E1D8] px-3 py-1.5 text-[11px] font-bold transition-colors shrink-0 cursor-pointer disabled:opacity-60"
+                >
+                  <Send className="h-3 w-3" />
+                  <span>{sendingEmailType === 'receipt' ? 'Sending...' : 'Resend PDF'}</span>
+                </button>
+              </div>
+
+              {/* 2. 4-Hour Pre-Class Reminder */}
+              <div className="flex items-center justify-between gap-2 p-3 rounded-2xl bg-[#FAF8F5] border border-[#E6E1D8]">
+                <div className="min-w-0">
+                  <p className="font-bold text-[#2B2E31]">4-Hour Session Reminder</p>
+                  <p className="text-[11px] text-[#7A746B]">
+                    {registration.reminderSentAt || localSentStamps.reminder
+                      ? '✓ Reminder delivered'
+                      : 'Scheduled 4h before class'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={Boolean(sendingEmailType)}
+                  onClick={() => handleSendEmail('reminder')}
+                  className="inline-flex items-center gap-1 rounded-xl bg-white hover:bg-[#232D21] text-[#232D21] hover:text-[#F7F4EF] border border-[#E6E1D8] px-3 py-1.5 text-[11px] font-bold transition-colors shrink-0 cursor-pointer disabled:opacity-60"
+                >
+                  <Clock className="h-3 w-3 text-[#7A8B71]" />
+                  <span>{sendingEmailType === 'reminder' ? 'Sending...' : 'Send Now'}</span>
+                </button>
+              </div>
+
+              {/* 3. Missed-Class Care Check-in */}
+              <div className="flex items-center justify-between gap-2 p-3 rounded-2xl bg-[#FAF8F5] border border-[#E6E1D8]">
+                <div className="min-w-0">
+                  <p className="font-bold text-[#2B2E31]">&ldquo;We Missed You&rdquo; Care Check-In</p>
+                  <p className="text-[11px] text-[#7A746B]">
+                    {registration.missedEmailSentAt || localSentStamps.missed_checkin
+                      ? '✓ Care check-in sent'
+                      : registration.checkedIn
+                        ? 'Attended session'
+                        : 'Auto-sends if session missed'}
+                  </p>
+                </div>
+                {!registration.checkedIn && (
+                  <button
+                    type="button"
+                    disabled={Boolean(sendingEmailType)}
+                    onClick={() => handleSendEmail('missed_checkin')}
+                    className="inline-flex items-center gap-1 rounded-xl bg-[#FAF5EB] hover:bg-[#232D21] text-[#8C6D23] hover:text-[#F7E7C4] border border-[#E8D7B0] px-3 py-1.5 text-[11px] font-bold transition-colors shrink-0 cursor-pointer disabled:opacity-60"
+                  >
+                    <HeartPulse className="h-3 w-3" />
+                    <span>{sendingEmailType === 'missed_checkin' ? 'Sending...' : 'Check On Client'}</span>
+                  </button>
+                )}
+              </div>
+
+              {emailFeedback && (
+                <div
+                  className={`p-2.5 rounded-xl text-[11px] font-medium border ${
+                    emailFeedback.type === 'success'
+                      ? 'bg-[#E5ECE2]/80 border-[#7A8B71]/40 text-[#232D21]'
+                      : 'bg-[#FFF5F5] border-[#A44A4A]/30 text-[#A44A4A]'
+                  }`}
+                >
+                  <p>{emailFeedback.message}</p>
+                  {emailFeedback.previewUrl && emailFeedback.previewUrl.startsWith('http') && (
+                    <a
+                      href={emailFeedback.previewUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="underline font-bold text-[#5A6952] mt-1 inline-block"
+                    >
+                      Open Dev Email Preview →
+                    </a>
+                  )}
+                </div>
+              )}
             </div>
           </div>
 

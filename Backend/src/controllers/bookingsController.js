@@ -4,6 +4,13 @@ import { formatClass } from './classesController.js';
 import { computeDiscount } from './referralsController.js';
 import { maskEmail, maskPhone } from '../middleware/securityMiddleware.js';
 import { broadcast } from '../websocket.js';
+import { resolveSessionSchedule } from '../utils/scheduleTime.js';
+import {
+  ensureEmailSchema,
+  sendBookingReceiptEmail,
+  sendClassReminderEmail,
+  sendMissedClassCareEmail
+} from '../services/emailService.js';
 
 // Format registration row to camelCase
 export function formatRegistration(row) {
@@ -36,6 +43,11 @@ export function formatRegistration(row) {
     creatorName: row.creator_name || null,
     checkedIn: Boolean(row.checked_in),
     isRead: Boolean(row.is_read || row.checked_in),
+    scheduledStartAt: row.scheduled_start_at || null,
+    scheduledEndAt: row.scheduled_end_at || null,
+    receiptEmailSentAt: row.receipt_email_sent_at || null,
+    reminderSentAt: row.reminder_sent_at || null,
+    missedEmailSentAt: row.missed_email_sent_at || null,
     registeredAt: row.created_at
   };
 }
@@ -425,6 +437,14 @@ export async function createBooking(req, res, next) {
 
     const resolvedLocationType = locationType || (locationOption === 'clientLocation' ? "Client's Location" : 'Studio Sanctuary');
 
+    await ensureEmailSchema();
+    const { scheduledStartAt, scheduledEndAt } = resolveSessionSchedule({
+      preferredDate: req.body.preferredDate || '',
+      dateText: finalDate,
+      timeText: finalTime,
+      duration: targetClass.duration || '60 min'
+    });
+
     // 6. Insert registration
     const insertRegRes = await client.query(
       `INSERT INTO registrations (
@@ -432,8 +452,8 @@ export async function createBooking(req, res, next) {
         class_name, class_date, class_time, slot_id, slot_label, location_type,
         client_address, instructor, amount, payment_status, payment_gateway,
         payment_method, health_notes, promo_code, discount_amount, creator_name, checked_in,
-        intake, is_first_time
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, false, $24, $25)
+        intake, is_first_time, scheduled_start_at, scheduled_end_at
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, false, $24, $25, $26, $27)
       RETURNING *`,
       [
         regId,
@@ -460,7 +480,9 @@ export async function createBooking(req, res, next) {
         appliedDiscount,
         appliedCreator,
         intake ? (typeof intake === 'string' ? intake : JSON.stringify(intake)) : null,
-        isFirstTime !== false
+        isFirstTime !== false,
+        scheduledStartAt.toISOString(),
+        scheduledEndAt.toISOString()
       ]
     );
 
@@ -508,6 +530,23 @@ export async function createBooking(req, res, next) {
         status: appliedPass.status
       });
     }
+
+    // Dispatch PDF receipt & studio entry pass email asynchronously (non-blocking)
+    sendBookingReceiptEmail(formattedReg)
+      .then(async (mailRes) => {
+        if (mailRes?.success) {
+          const refreshed = await pool.query('SELECT * FROM registrations WHERE id = $1', [formattedReg.id]);
+          if (refreshed.rows[0]) {
+            broadcast('REGISTRATION_EMAIL_UPDATED', {
+              registration: formatRegistration(refreshed.rows[0]),
+              emailType: 'booking_receipt'
+            });
+          }
+        }
+      })
+      .catch((mailErr) => {
+        console.warn('[Bookings] Async receipt email dispatch warning:', mailErr.message);
+      });
 
     res.status(201).json({
       success: true,
@@ -638,6 +677,67 @@ export async function getBookingByRef(req, res, next) {
       registeredAt: full.registeredAt
     };
     res.json({ success: true, data: publicSafeTicket });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// POST /api/bookings/registrations/:id/send-email (Admin manual trigger / resend)
+export async function triggerRegistrationEmail(req, res, next) {
+  try {
+    const { id } = req.params;
+    const { emailType = 'receipt' } = req.body || {};
+
+    const { rows } = await pool.query('SELECT * FROM registrations WHERE id = $1', [id]);
+    if (rows.length === 0) {
+      return res.status(404).json({ success: false, error: 'Registration not found.' });
+    }
+
+    const formatted = formatRegistration(rows[0]);
+    let result;
+
+    if (emailType === 'reminder') {
+      result = await sendClassReminderEmail(formatted);
+    } else if (emailType === 'missed_checkin') {
+      result = await sendMissedClassCareEmail(formatted);
+    } else {
+      result = await sendBookingReceiptEmail(formatted);
+    }
+
+    if (result?.skipped) {
+      return res.status(400).json({
+        success: false,
+        error: result.reason || 'Student does not have a deliverable email address.'
+      });
+    }
+
+    if (!result?.success) {
+      return res.status(500).json({
+        success: false,
+        error: result?.error || 'Failed to dispatch email.'
+      });
+    }
+
+    const updatedRes = await pool.query('SELECT * FROM registrations WHERE id = $1', [id]);
+    const updatedFormatted = formatRegistration(updatedRes.rows[0]);
+
+    broadcast('REGISTRATION_EMAIL_UPDATED', {
+      registration: updatedFormatted,
+      emailType
+    });
+
+    res.json({
+      success: true,
+      message:
+        emailType === 'reminder'
+          ? '4-hour session reminder email sent!'
+          : emailType === 'missed_checkin'
+            ? 'Missed-class care check-in email sent!'
+            : 'PDF receipt & entry pass emailed to student!',
+      deliveryStatus: result.status,
+      previewUrl: result.previewUrl || null,
+      data: updatedFormatted
+    });
   } catch (err) {
     next(err);
   }
