@@ -5,12 +5,16 @@ import PDFDocument from 'pdfkit';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const LOGO_PATH = path.resolve(__dirname, '../../../frontend/src/assets/logo_full.png');
+const BUNDLED_LOGO_PATH = path.resolve(__dirname, '../assets/logo_full.png');
+const FRONTEND_LOGO_PATH = path.resolve(__dirname, '../../../frontend/src/assets/logo_full.png');
 
 function getLogoBuffer() {
   try {
-    if (fs.existsSync(LOGO_PATH)) {
-      return fs.readFileSync(LOGO_PATH);
+    if (fs.existsSync(BUNDLED_LOGO_PATH)) {
+      return fs.readFileSync(BUNDLED_LOGO_PATH);
+    }
+    if (fs.existsSync(FRONTEND_LOGO_PATH)) {
+      return fs.readFileSync(FRONTEND_LOGO_PATH);
     }
   } catch {
     // fallback to typographic wordmark

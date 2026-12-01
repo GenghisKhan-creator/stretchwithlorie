@@ -77,9 +77,11 @@ app.use('/api', globalApiLimiter);
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const uploadsStaticDir = path.resolve(__dirname, '../../frontend/public/images/uploads');
+const emailAssetsDir = path.resolve(__dirname, './assets');
 
-// Static file access for uploaded studio experience imagery
+// Static file access for uploaded studio experience imagery & email brand assets
 app.use('/images/uploads', express.static(uploadsStaticDir));
+app.use('/assets/email', express.static(emailAssetsDir));
 
 // API Routes
 app.use('/api/classes', classesRoutes);

@@ -14,7 +14,38 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const DEV_OUTBOX_DIR = path.resolve(__dirname, '../../dev_outbox');
 const ENV_FILE_PATH = path.resolve(__dirname, '../../.env');
-const ASSETS_DIR = path.resolve(__dirname, '../../../frontend/src/assets');
+const BUNDLED_ASSETS_DIR = path.resolve(__dirname, '../assets');
+const FRONTEND_ASSETS_DIR = path.resolve(__dirname, '../../../frontend/src/assets');
+
+/**
+ * Strips accidental surrounding quotes pasted into hosting dashboards (e.g. Render UI).
+ */
+function cleanEnv(val = '') {
+  return String(val || '').trim().replace(/^["']+|["']+$/g, '').trim();
+}
+
+function parseNameAndEmail(rawFrom = '', fallbackEmail = 'sanctuary@stretchwithlorie.com') {
+  const cleaned = cleanEnv(rawFrom);
+  const angleMatch = cleaned.match(/^(.+?)\s*<([^>]+)>$/);
+  if (angleMatch) {
+    return {
+      name: cleanEnv(angleMatch[1]) || 'Stretch with Lorie Sanctuary',
+      email: angleMatch[2].trim()
+    };
+  }
+  if (cleaned.includes('@')) {
+    return { name: 'Stretch with Lorie Sanctuary', email: cleaned };
+  }
+  return { name: 'Stretch with Lorie Sanctuary', email: fallbackEmail };
+}
+
+function resolveBrandAssetPath(file) {
+  const bundled = path.join(BUNDLED_ASSETS_DIR, file);
+  if (fs.existsSync(bundled)) return bundled;
+  const fe = path.join(FRONTEND_ASSETS_DIR, file);
+  if (fs.existsSync(fe)) return fe;
+  return null;
+}
 
 function loadInlineBrandAttachments() {
   const inline = [];
@@ -25,8 +56,8 @@ function loadInlineBrandAttachments() {
   ];
   for (const spec of specs) {
     try {
-      const fullPath = path.join(ASSETS_DIR, spec.file);
-      if (fs.existsSync(fullPath)) {
+      const fullPath = resolveBrandAssetPath(spec.file);
+      if (fullPath) {
         inline.push({
           filename: spec.filename,
           path: fullPath,
@@ -137,24 +168,28 @@ async function getMailTransporter() {
     return { transporter: cachedTransporter, mode: transporterMode };
   }
 
-  const smtpHost = (process.env.SMTP_HOST || '').trim();
-  const smtpUser = (process.env.SMTP_USER || '').trim();
-  const rawPass = (process.env.SMTP_PASS || '').trim();
+  const smtpHost = cleanEnv(process.env.SMTP_HOST);
+  const smtpUser = cleanEnv(process.env.SMTP_USER);
+  const rawPass = cleanEnv(process.env.SMTP_PASS);
   const isGmail = smtpHost.includes('gmail.com') || smtpUser.endsWith('@gmail.com');
   const smtpPass = isGmail ? rawPass.replace(/\s+/g, '') : rawPass;
-  const smtpPort = parseInt(process.env.SMTP_PORT || '587', 10);
-  const smtpSecure = String(process.env.SMTP_SECURE || '').toLowerCase() === 'true' || smtpPort === 465;
+  const smtpPort = parseInt(cleanEnv(process.env.SMTP_PORT) || '587', 10);
+  const smtpSecure = cleanEnv(process.env.SMTP_SECURE).toLowerCase() === 'true' || smtpPort === 465;
 
-  // 1. Live Production SMTP (requires user/pass when using Gmail)
+  // 1. Live Production SMTP (forces IPv4 + bounded timeouts for cloud hosts)
   if ((smtpHost && (!isGmail || (smtpUser && smtpPass))) || (smtpUser.endsWith('@gmail.com') && smtpPass)) {
     cachedTransporter = nodemailer.createTransport({
       host: smtpHost || 'smtp.gmail.com',
       port: smtpHost ? smtpPort : 465,
       secure: smtpHost ? smtpSecure : true,
+      family: 4,
+      connectionTimeout: 10000,
+      greetingTimeout: 10000,
+      socketTimeout: 15000,
       auth: smtpUser && smtpPass ? { user: smtpUser, pass: smtpPass } : undefined
     });
     transporterMode = 'smtp';
-    console.log(`✅ [EmailService] Connected to live SMTP (${smtpHost || 'smtp.gmail.com'} as ${smtpUser})`);
+    console.log(`✅ [EmailService] Connected to live SMTP (${smtpHost || 'smtp.gmail.com'}:${smtpPort} as ${smtpUser})`);
     return { transporter: cachedTransporter, mode: transporterMode };
   }
 
@@ -416,7 +451,101 @@ function buildSanctuaryEmailHtml({
 }
 
 /**
- * Core dispatch helper with automatic PDF/HTML Dev Outbox persistence & audit logging.
+ * Replaces `cid:swl-*` inline image references with public HTTPS URLs (for HTTP APIs like Brevo)
+ * using Render's automatic RENDER_EXTERNAL_URL or PUBLIC_API_URL.
+ */
+function replaceCidWithPublicUrls(html = '') {
+  const publicBase = cleanEnv(process.env.PUBLIC_API_URL || process.env.RENDER_EXTERNAL_URL).replace(/\/+$/, '');
+  if (!publicBase) return html;
+  return html
+    .replace(/cid:swl-logo/g, `${publicBase}/assets/email/logo_full.png`)
+    .replace(/cid:swl-hero-pose/g, `${publicBase}/assets/email/lorie_pose_garden.jpg`)
+    .replace(/cid:swl-avatar/g, `${publicBase}/assets/email/lorie_avatar.jpg`);
+}
+
+/**
+ * Sends email via Brevo Transactional HTTPS API (Port 443 — works 100% on Render Free Tier!).
+ */
+async function sendViaBrevoApi({ apiKey, sender, replyTo, to, recipientName, subject, html, text, attachments = [] }) {
+  const brevoAttachments = attachments
+    .filter((att) => att.content && att.filename)
+    .map((att) => ({
+      name: att.filename,
+      content: Buffer.isBuffer(att.content) ? att.content.toString('base64') : Buffer.from(att.content).toString('base64')
+    }));
+
+  const payload = {
+    sender: { name: sender.name, email: sender.email },
+    to: [{ email: to.trim(), name: recipientName || to.trim() }],
+    replyTo: { email: replyTo },
+    subject,
+    htmlContent: replaceCidWithPublicUrls(html),
+    textContent: text
+  };
+  if (brevoAttachments.length > 0) {
+    payload.attachment = brevoAttachments;
+  }
+
+  const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+    method: 'POST',
+    headers: {
+      'api-key': apiKey,
+      'content-type': 'application/json',
+      accept: 'application/json'
+    },
+    body: JSON.stringify(payload)
+  });
+
+  if (!res.ok) {
+    const errText = await res.text().catch(() => '');
+    throw new Error(`Brevo API ${res.status}: ${errText}`);
+  }
+  return res.json().catch(() => ({}));
+}
+
+/**
+ * Sends email via Resend HTTPS API (Port 443 — works 100% on Render Free Tier!).
+ */
+async function sendViaResendApi({ apiKey, fromAddress, replyTo, to, subject, html, text, attachments = [] }) {
+  const inlineBrand = loadInlineBrandAttachments().map((att) => ({
+    filename: att.filename,
+    content: fs.readFileSync(att.path).toString('base64'),
+    content_id: att.cid
+  }));
+  const fileAttachments = attachments
+    .filter((att) => att.content && att.filename)
+    .map((att) => ({
+      filename: att.filename,
+      content: Buffer.isBuffer(att.content) ? att.content.toString('base64') : Buffer.from(att.content).toString('base64')
+    }));
+
+  const res = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      from: fromAddress,
+      reply_to: replyTo,
+      to: [to.trim()],
+      subject,
+      html,
+      text,
+      attachments: [...inlineBrand, ...fileAttachments]
+    })
+  });
+
+  if (!res.ok) {
+    const errText = await res.text().catch(() => '');
+    throw new Error(`Resend API ${res.status}: ${errText}`);
+  }
+  return res.json().catch(() => ({}));
+}
+
+/**
+ * Core dispatch helper with HTTPS API support (Brevo / Resend for Render Free Tier),
+ * hardened SMTP, and automatic PDF/HTML Dev Outbox fallback.
  */
 async function dispatchEmail({
   to,
@@ -433,54 +562,89 @@ async function dispatchEmail({
     return { skipped: true, reason: 'No deliverable recipient email address' };
   }
 
-  const smtpUser = (process.env.SMTP_USER || '').trim();
-  const rawFrom = (process.env.EMAIL_FROM || '').trim();
-  const fromAddress =
+  const smtpUser = cleanEnv(process.env.SMTP_USER);
+  const rawFrom = cleanEnv(process.env.EMAIL_FROM);
+  const sender = parseNameAndEmail(
     smtpUser && (!rawFrom || rawFrom.includes('sanctuary@stretchwithlorie.com'))
-      ? `"Stretch with Lorie Sanctuary" <${smtpUser}>`
-      : rawFrom || '"Stretch with Lorie Sanctuary" <sanctuary@stretchwithlorie.com>';
-  const replyTo = (process.env.EMAIL_REPLY_TO || '').trim() || smtpUser || 'sanctuary@stretchwithlorie.com';
+      ? `Stretch with Lorie Sanctuary <${smtpUser}>`
+      : rawFrom,
+    smtpUser || 'sanctuary@stretchwithlorie.com'
+  );
+  const fromAddress = `"${sender.name}" <${sender.email}>`;
+  const replyTo = cleanEnv(process.env.EMAIL_REPLY_TO) || sender.email;
+
+  const brevoApiKey = cleanEnv(process.env.BREVO_API_KEY);
+  const resendApiKey = cleanEnv(process.env.RESEND_API_KEY);
 
   try {
-    const { transporter, mode } = await getMailTransporter();
-    const inlineBrand = loadInlineBrandAttachments();
-    const mergedAttachments = [...inlineBrand, ...attachments];
-
-    const info = await transporter.sendMail({
-      from: fromAddress,
-      replyTo,
-      to: to.trim(),
-      subject,
-      text,
-      html,
-      attachments: mergedAttachments
-    });
-
     let previewUrl = null;
     let status = 'sent';
 
-    if (mode === 'ethereal') {
-      previewUrl = nodemailer.getTestMessageUrl(info) || null;
-      status = 'sent_ethereal';
-      if (previewUrl) {
-        console.log(`📧 [Email Preview - ${emailType}] To: ${to} -> ${previewUrl}`);
-      }
-    } else if (mode === 'dev_outbox') {
-      status = 'simulated_dev';
-      fs.mkdirSync(DEV_OUTBOX_DIR, { recursive: true });
-      const safeSlug = `${Date.now()}_${emailType}_${String(referenceId || 'mail').replace(/[^a-zA-Z0-9_-]/g, '')}`;
-      const htmlPath = path.join(DEV_OUTBOX_DIR, `${safeSlug}.html`);
-      fs.writeFileSync(htmlPath, html, 'utf8');
-
-      for (const att of attachments) {
-        if (att.content && att.filename) {
-          fs.writeFileSync(path.join(DEV_OUTBOX_DIR, `${safeSlug}_${att.filename}`), att.content);
-        }
-      }
-      previewUrl = `file:///${htmlPath.replace(/\\/g, '/')}`;
-      console.log(`📧 [Dev Outbox - ${emailType}] Saved HTML + ${attachments.length} attachment(s) for ${to} -> ${htmlPath}`);
+    // 1. Prefer HTTPS Email APIs over Port 443 (never blocked on Render Free Tier)
+    if (brevoApiKey) {
+      await sendViaBrevoApi({
+        apiKey: brevoApiKey,
+        sender,
+        replyTo,
+        to,
+        recipientName,
+        subject,
+        html,
+        text,
+        attachments
+      });
+      console.log(`📧 [Brevo HTTPS API - ${emailType}] Delivered to ${to} (${subject})`);
+    } else if (resendApiKey) {
+      await sendViaResendApi({
+        apiKey: resendApiKey,
+        fromAddress,
+        replyTo,
+        to,
+        subject,
+        html,
+        text,
+        attachments
+      });
+      console.log(`📧 [Resend HTTPS API - ${emailType}] Delivered to ${to} (${subject})`);
     } else {
-      console.log(`📧 [SMTP Sent - ${emailType}] Delivered to ${to} (${subject})`);
+      // 2. Standard SMTP (or local Ethereal / Dev Outbox fallback)
+      const { transporter, mode } = await getMailTransporter();
+      const inlineBrand = loadInlineBrandAttachments();
+      const mergedAttachments = [...inlineBrand, ...attachments];
+
+      const info = await transporter.sendMail({
+        from: fromAddress,
+        replyTo,
+        to: to.trim(),
+        subject,
+        text,
+        html,
+        attachments: mergedAttachments
+      });
+
+      if (mode === 'ethereal') {
+        previewUrl = nodemailer.getTestMessageUrl(info) || null;
+        status = 'sent_ethereal';
+        if (previewUrl) {
+          console.log(`📧 [Email Preview - ${emailType}] To: ${to} -> ${previewUrl}`);
+        }
+      } else if (mode === 'dev_outbox') {
+        status = 'simulated_dev';
+        fs.mkdirSync(DEV_OUTBOX_DIR, { recursive: true });
+        const safeSlug = `${Date.now()}_${emailType}_${String(referenceId || 'mail').replace(/[^a-zA-Z0-9_-]/g, '')}`;
+        const htmlPath = path.join(DEV_OUTBOX_DIR, `${safeSlug}.html`);
+        fs.writeFileSync(htmlPath, html, 'utf8');
+
+        for (const att of attachments) {
+          if (att.content && att.filename) {
+            fs.writeFileSync(path.join(DEV_OUTBOX_DIR, `${safeSlug}_${att.filename}`), att.content);
+          }
+        }
+        previewUrl = `file:///${htmlPath.replace(/\\/g, '/')}`;
+        console.log(`📧 [Dev Outbox - ${emailType}] Saved HTML + ${attachments.length} attachment(s) for ${to} -> ${htmlPath}`);
+      } else {
+        console.log(`📧 [SMTP Sent - ${emailType}] Delivered to ${to} (${subject})`);
+      }
     }
 
     await recordEmailLog({
@@ -496,7 +660,14 @@ async function dispatchEmail({
 
     return { success: true, status, previewUrl };
   } catch (err) {
-    console.error(`❌ [EmailService] Failed sending ${emailType} to ${to}:`, err.message);
+    const isTimeout = /timeout|ETIMEDOUT|ECONNREFUSED|ENETUNREACH/i.test(err.message || '');
+    if (isTimeout) {
+      console.error(
+        `❌ [EmailService] SMTP connection blocked/timed out (${err.message}). On Render Free Tier, outbound SMTP ports 25/465/587 are blocked — set BREVO_API_KEY or RESEND_API_KEY in Render Environment Variables to send over HTTPS port 443.`
+      );
+    } else {
+      console.error(`❌ [EmailService] Failed sending ${emailType} to ${to}:`, err.message);
+    }
     await recordEmailLog({
       emailType,
       recipientEmail: to.trim(),
